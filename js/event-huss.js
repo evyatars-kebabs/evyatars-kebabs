@@ -43,6 +43,7 @@ function hussIntro(done, force) {
     const host = document.querySelector('.app-container');
     if (!host || document.getElementById('huss-intro')) return;
 
+    if (typeof HuTheme !== 'undefined') HuTheme.hold(true);                 // הפתיח מנגן את השיר בעצמו - משתיקים את הרקע עד שהוא נסגר
     const box = document.createElement('div');
     box.id = 'huss-intro'; box.className = 'huss-intro';
     box.innerHTML =
@@ -89,6 +90,7 @@ function hussIntro(done, force) {
         if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
         if (asrc) { try { asrc.stop(); } catch (e) { /* ignore */ } }
         if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
+        if (typeof HuTheme !== 'undefined') HuTheme.hold(false);
         store.set(HUSS_INTRO_KEY, '1');
         box.remove();
         if (done) done();

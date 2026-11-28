@@ -112,7 +112,7 @@ const sfx = (() => {
         engine(level) { engineSet(level); },
         engineStop() { engineStop(); },
         isMuted: () => muted,
-        toggle() { muted = !muted; store.set('kebab_muted', muted ? '1' : '0'); if (muted) engineStop(); else this.tap(); return muted; },
+        toggle() { muted = !muted; store.set('kebab_muted', muted ? '1' : '0'); if (muted) engineStop(); else this.tap(); document.dispatchEvent(new Event('kebab-mute')); return muted; },
         unlock() { if (!muted) ac(); },
         tap()   { tone(640, 0.06, 'triangle', 0.10); tone(960, 0.05, 'sine', 0.05, 0.02); },
         huss(delay)    { breath(0.3, 0.5, delay); },                                                    // אירוע HUSS: נשיפה
