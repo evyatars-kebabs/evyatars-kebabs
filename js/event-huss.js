@@ -9,15 +9,16 @@
 const HUSS_INTRO_KEY = 'kebab_huss_intro';
 
 // ציר זמן (שניות מהרגע שמקישים "התחל")
+const HUSS_VOICE = 'audio/huss-voice.mp3';   // קול מסונתז בקריינות יבשה (espeak-ng): "In this town / everybody goes out partying / except me / I just stay and practice"
 const HUSS_TL = {
-    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 1.3 },
-    cap2: { at: 3.2, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 1.9 },
-    cap3: { at: 5.7, small: '', text: 'חוץ ממני.', dur: 0.8 },
-    lightsOff: 5.9,                                  // האורות בעיר כבים
-    dribble1: { start: 7.2, period: 0.62, n: 3 },    // שלוש נשימות איטיות
-    cap4: { at: 9.9, small: '', text: 'אני נשאר להתאמן.', dur: 1.2 },
-    dribble2: { start: 11.3, period: 0.36, n: 3 },   // שלוש מהירות וחזקות
-    title: 13.0                                      // כרטיס הכותרת
+    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 1.2 },
+    cap2: { at: 2.6, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 2.3 },
+    cap3: { at: 5.5, small: '', text: 'חוץ ממני.', dur: 1.3 },
+    lightsOff: 6.4,                                  // האורות בעיר כבים על "me"
+    dribble1: { start: 7.8, period: 0.62, n: 3 },    // שלוש נשימות איטיות
+    cap4: { at: 10.4, small: '', text: 'אני נשאר להתאמן.', dur: 1.2 },
+    dribble2: { start: 12.0, period: 0.36, n: 3 },   // שלוש מהירות וחזקות
+    title: 13.7                                      // כרטיס הכותרת
 };
 
 function hussIntro(done, force) {
@@ -41,6 +42,8 @@ function hussIntro(done, force) {
     const capSmall = box.querySelector('.huss-cap small'), capText = box.querySelector('.huss-cap b');
     const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title');
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
+    let voice = null;
+    try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
     const S = { lightsOff: 0, huss: 0, shake: 0, dribbling: null, cap: null };
 
     function resize() {
@@ -54,6 +57,7 @@ function hussIntro(done, force) {
         finished = true;
         cancelAnimationFrame(raf);
         window.removeEventListener('resize', resize);
+        if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
         store.set(HUSS_INTRO_KEY, '1');
         box.remove();
         if (done) done();
@@ -118,8 +122,17 @@ function hussIntro(done, force) {
         if (typeof sfx !== 'undefined') { sfx.unlock(); sfx.tap(); }
         box.querySelector('.huss-gate').remove();
         buildTimeline();
-        t0 = performance.now();
-        raf = requestAnimationFrame(frame);
+        // מתחילים את ציר הזמן ברגע שהקול באמת מתחיל להתנגן (כדי שהכתוביות והכדור יהיו מסונכרנים אליו).
+        // אם אין קול (מושתק / לא נטען) - מתחילים מיד
+        let go = false;
+        const run = () => { if (go || finished) return; go = true; t0 = performance.now() - (voice && !voice.paused ? voice.currentTime * 1000 : 0); raf = requestAnimationFrame(frame); };
+        if (voice && !(typeof sfx !== 'undefined' && sfx.isMuted())) {
+            voice.addEventListener('playing', run, { once: true });
+            voice.currentTime = 0;
+            const pr = voice.play();
+            if (pr && pr.catch) pr.catch(() => run());
+            setTimeout(run, 2500);                        // גיבוי: הקול נתקע בטעינה
+        } else run();
     }
     box.querySelector('.huss-gate').onclick = begin;
     resize();
