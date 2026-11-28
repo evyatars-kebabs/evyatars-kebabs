@@ -1,7 +1,7 @@
 /* ============================================================
    אירוע HUSS - פתיח "In this town"
    בהשראת הטרנד: דמות בלוקית עם כדורסל, בלילה, עיר שיוצאת למסיבה וכולם חוץ ממנה.
-   פס הקול הוא 10.6 השניות הראשונות של הסרטון המקורי (audio/huss-intro.mp3), והכתוביות מילה-אחרי-מילה
+   פס הקול: הסרטון המקורי עד "even" (9 שניות), ואז קול עמוק שאומר לאט "Kebab... parties" באפקט slowed + reverb (audio/huss-intro.mp3). הכתוביות מילה-אחרי-מילה
    מתוזמנות לפי הסרטון: "In this town, everybody goes out partying, except me" ואז שש "HUSS!".
    הסצנה מצוירת בקנבס (הכדור מתנגש ברצפה בדיוק בכל HUSS), והכתוביות ב-DOM, עם תרגום לעברית.
    פרופיל הקול של הסרטון המקורי (נמדד מהאודיו): קול AI צעיר ואנרגטי, גובה צליל חציוני ~175Hz (בצעקות ה-HUSS ~286Hz),
@@ -21,16 +21,18 @@ const HUSS_WORDS = [
     [1.13, 1.40, 'partying'], [1.40, 1.67, 'except'], [1.67, 2.10, 'me'],
     [4.97, 5.37, 'see'], [5.37, 5.60, 'every'], [5.60, 5.87, 'single'], [5.87, 6.10, 'night'], [6.10, 6.37, "there's"],
     [6.37, 6.53, 'party'], [6.53, 7.07, 'somewhere'], [7.37, 7.63, 'pool'], [7.63, 7.90, 'parties'], [7.93, 8.10, 'pizza'],
-    [8.10, 8.70, 'parties'], [8.87, 9.05, 'even'], [9.10, 9.27, 'birthday'], [9.27, 9.57, 'party'], [9.57, 9.74, 'for'],
-    [9.74, 10.03, "mayor's"], [10.03, 10.57, 'goldfish']
+    [8.10, 8.70, 'parties'], [8.87, 9.30, 'even'],
+    [9.60, 10.75, 'kebab'], [11.40, 12.70, 'parties']             // הקול העמוק (slowed + reverb) - ממשיך אחרי ה"even" של המקור
 ];
 const HUSS_SUBS = [                                  // תרגום לעברית מתחת למילים
     [0.1, 2.2, 'בעיר הזאת כולם יוצאים למסיבה… חוץ ממני.'],
     [4.95, 6.9, 'בכל לילה יש איפשהו מסיבה'],
-    [7.3, 10.6, 'מסיבות בריכה, מסיבות פיצה, ואפילו מסיבת יום הולדת לדג הזהב של ראש העיר']
+    [7.3, 9.45, 'מסיבות בריכה, מסיבות פיצה, ואפילו…'],
+    [9.6, 12.9, 'מסיבות קבב']
 ];
 const HUSS_HITS = [2.26, 2.47, 2.66, 3.22, 3.44, 3.62];   // שש "HUSS!" - הכדור פוגע ברצפה בכל אחת
-const HUSS_END = 10.8;                                    // כרטיס הכותרת
+const HUSS_BOOMS = [[9.4, 14], [11.3, 28]];              // שני ה"בום" לפני הקול העמוק: [זמן, כמה שיפודים יורדים]
+const HUSS_END = 13.4;                                    // כרטיס הכותרת (הד הריוורב ממשיך להישמע מתחתיו)
 
 function hussIntro(done, force) {
     if (!force && store.get(HUSS_INTRO_KEY) === '1') { if (done) done(); return; }
@@ -42,7 +44,7 @@ function hussIntro(done, force) {
     box.innerHTML =
         '<canvas class="huss-cv"></canvas>' +
         '<div class="huss-cap"><b></b><small></small></div>' +
-        '<div class="huss-pop">HUSS!</div>' +
+        '<div class="huss-pop">HUSS!</div><div class="huss-flash"></div>' +
         '<button class="huss-skip">דלג ›</button>' +
         '<div class="huss-title"><div class="huss-kicker">IN THIS TOWN…</div><h2>אירוע HUSS</h2>' +
         '<p>כולם יוצאים למסיבה.<br>אתם נשארים לשחק.</p><button class="btn huss-go">יאללה, מתחילים</button></div>' +
@@ -51,7 +53,7 @@ function hussIntro(done, force) {
 
     const cv = box.querySelector('canvas'), c = cv.getContext('2d');
     const capWord = box.querySelector('.huss-cap b'), capSub = box.querySelector('.huss-cap small');
-    const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title');
+    const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title'), flashEl = box.querySelector('.huss-flash');
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
     let voice = null;
     try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
@@ -80,13 +82,29 @@ function hussIntro(done, force) {
         pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
         S.huss = 0.2; S.shake = 6;
     }
+    function setWord(w) {
+        capWord.textContent = w;
+        capWord.classList.remove('deep'); void capWord.offsetWidth;
+        if (w === 'kebab' || (w === 'parties' && capSub.textContent.indexOf('קבב') >= 0)) capWord.classList.add('deep');
+    }
+    // "בום": הבהוב זהוב, רעידה, מקל קבב שיורד כמו גשם, ופה פעור
+    function boom(n) {
+        flashEl.classList.remove('go'); void flashEl.offsetWidth; flashEl.classList.add('go');
+        S.shake = 11; S.huss = 0.9;
+        for (let i = 0; i < n; i++) {
+            const r = document.createElement('span'); r.className = 'huss-rain'; r.textContent = '🍢';
+            r.style.left = (Math.random() * 94) + '%'; r.style.fontSize = (1.4 + Math.random() * 1.6) + 'rem';
+            r.style.animationDuration = (1.5 + Math.random() * 1.2) + 's'; r.style.animationDelay = (Math.random() * 0.6) + 's';
+            box.appendChild(r); setTimeout(() => r.remove(), 3600);
+        }
+    }
     // ציר הזמן כרשימת אירועים. כשהקול לא מתנגן (מושתק / לא נטען) - הצלילים המסונתזים באים במקומו
     const events = [];
     function buildTimeline() {
         events.length = 0;
         for (const [a, b, w] of HUSS_WORDS) {
-            events.push({ at: a, fn: () => { capWord.textContent = w; } });
-            events.push({ at: b - 0.01, fn: () => { if (capWord.textContent === w) capWord.textContent = ''; } });
+            events.push({ at: a, fn: () => setWord(w) });
+            events.push({ at: b - 0.01, fn: () => { if (capWord.textContent === w) { capWord.textContent = ''; capWord.classList.remove('deep'); } } });
         }
         for (const [a, b, text] of HUSS_SUBS) {
             events.push({ at: a, fn: () => { capSub.textContent = text; capSub.classList.add('on'); } });
@@ -96,6 +114,7 @@ function hussIntro(done, force) {
             events.push({ at: h - 0.02, fn: () => { popHuss(); if (!S.voiceOn) sfx.huss(); } });
             events.push({ at: h + 0.03, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
         }
+        for (const [at, n] of HUSS_BOOMS) events.push({ at, fn: () => { boom(n); if (!S.voiceOn) sfx.boom(); } });
         events.push({ at: HUSS_END, fn: () => { titleEl.classList.add('show'); } });
         events.sort((a, b) => a.at - b.at);
     }

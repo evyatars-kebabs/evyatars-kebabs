@@ -118,6 +118,7 @@ const sfx = (() => {
         huss(delay)    { breath(0.3, 0.5, delay); },                                                    // אירוע HUSS: נשיפה
         dribble(delay) { tone(140, 0.13, 'sine', 0.55, delay, 48); noise(0.04, 0.16, 1400, 300, delay); },   // כדור שפוגע ברצפה
         typeTick()     { tone(520, 0.03, 'triangle', 0.035); },
+        boom(delay)    { tone(80, 1.0, 'sine', 0.8, delay, 30); noise(0.35, 0.3, 500, 80, delay); },        // בום עמוק (אירוע HUSS)
         pop()   { tone(420, 0.09, 'sine', 0.16, 0, 760); },
         tick()  { tone(1100, 0.04, 'square', 0.05); },
         good()  { tone(660, 0.1, 'triangle', 0.14); tone(880, 0.14, 'triangle', 0.14, 0.07); },
