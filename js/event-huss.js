@@ -1,25 +1,31 @@
 /* ============================================================
    אירוע HUSS - פתיח "In this town"
    בהשראת הטרנד: דמות בלוקית עם כדורסל, בלילה, עיר שיוצאת למסיבה וכולם חוץ ממנה.
-   הסצנה מצוירת בקנבס, הכתוביות ב-DOM (עברית מימין לשמאל), והצלילים מסונתזים (sfx.huss / sfx.dribble).
-   זה כתוב מחדש בעברית - לא משתמשים באודיו או בטקסט המקורי של הסרטון.
+   פס הקול הוא 10.6 השניות הראשונות של הסרטון המקורי (audio/huss-intro.mp3), והכתוביות מילה-אחרי-מילה
+   מתוזמנות לפי הסרטון: "In this town, everybody goes out partying, except me" ואז שש "HUSS!".
+   הסצנה מצוירת בקנבס (הכדור מתנגש ברצפה בדיוק בכל HUSS), והכתוביות ב-DOM, עם תרגום לעברית.
    hussIntro(done, force): מציג את הפתיח פעם אחת (force = גם אם כבר ראו). done נקרא בסיום.
    תצוגה מקדימה: לפתוח את האתר עם ?hussintro=1
    ============================================================ */
 const HUSS_INTRO_KEY = 'kebab_huss_intro';
+const HUSS_VOICE = 'audio/huss-intro.mp3';
 
-// ציר זמן (שניות מהרגע שמקישים "התחל")
-const HUSS_VOICE = 'audio/huss-intro.mp3';   // פס הקול: קול קרטוני (ElevenLabs, "Peanut") בקריינות יבשה, "Huss" נלהב בכל אגרוף, וצלילי אגרוף שנוצרו בקוד
-const HUSS_TL = {
-    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 0.95 },
-    cap2: { at: 2.25, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 1.6 },
-    cap3: { at: 4.42, small: '', text: 'חוץ ממני.', dur: 0.7 },
-    lightsOff: 4.6,                                  // האורות בעיר כבים על "me"
-    dribble1: { start: 5.7, period: 0.62, n: 3 },    // שלוש "הס" איטיות - כל אחת אגרוף
-    cap4: { at: 8.3, small: '', text: 'אני נשאר להתאמן.', dur: 1.3 },
-    dribble2: { start: 10.3, period: 0.36, n: 3 },   // שלוש מהירות וחזקות
-    title: 12.0                                      // כרטיס הכותרת
-};
+// ציר זמן (שניות מתחילת פס הקול). זמני המילים נמדדו מהכתוביות בסרטון, זמני ה-HUSS מהאודיו עצמו
+const HUSS_WORDS = [
+    [0.13, 0.27, 'this'], [0.27, 0.57, 'town'], [0.57, 0.70, 'everybody'], [0.70, 0.90, 'goes'], [0.90, 1.13, 'out'],
+    [1.13, 1.40, 'partying'], [1.40, 1.67, 'except'], [1.67, 2.10, 'me'],
+    [4.97, 5.37, 'see'], [5.37, 5.60, 'every'], [5.60, 5.87, 'single'], [5.87, 6.10, 'night'], [6.10, 6.37, "there's"],
+    [6.37, 6.53, 'party'], [6.53, 7.07, 'somewhere'], [7.37, 7.63, 'pool'], [7.63, 7.90, 'parties'], [7.93, 8.10, 'pizza'],
+    [8.10, 8.70, 'parties'], [8.87, 9.05, 'even'], [9.10, 9.27, 'birthday'], [9.27, 9.57, 'party'], [9.57, 9.74, 'for'],
+    [9.74, 10.03, "mayor's"], [10.03, 10.57, 'goldfish']
+];
+const HUSS_SUBS = [                                  // תרגום לעברית מתחת למילים
+    [0.1, 2.2, 'בעיר הזאת כולם יוצאים למסיבה… חוץ ממני.'],
+    [4.95, 6.9, 'בכל לילה יש איפשהו מסיבה'],
+    [7.3, 10.6, 'מסיבות בריכה, מסיבות פיצה, ואפילו מסיבת יום הולדת לדג הזהב של ראש העיר']
+];
+const HUSS_HITS = [2.26, 2.47, 2.66, 3.22, 3.44, 3.62];   // שש "HUSS!" - הכדור פוגע ברצפה בכל אחת
+const HUSS_END = 10.8;                                    // כרטיס הכותרת
 
 function hussIntro(done, force) {
     if (!force && store.get(HUSS_INTRO_KEY) === '1') { if (done) done(); return; }
@@ -30,8 +36,8 @@ function hussIntro(done, force) {
     box.id = 'huss-intro'; box.className = 'huss-intro';
     box.innerHTML =
         '<canvas class="huss-cv"></canvas>' +
-        '<div class="huss-cap"><small></small><b></b></div>' +
-        '<div class="huss-pop">HUSS</div>' +
+        '<div class="huss-cap"><b></b><small></small></div>' +
+        '<div class="huss-pop">HUSS!</div>' +
         '<button class="huss-skip">דלג ›</button>' +
         '<div class="huss-title"><div class="huss-kicker">IN THIS TOWN…</div><h2>אירוע HUSS</h2>' +
         '<p>כולם יוצאים למסיבה.<br>אתם נשארים לשחק.</p><button class="btn huss-go">יאללה, מתחילים</button></div>' +
@@ -39,12 +45,12 @@ function hussIntro(done, force) {
     host.appendChild(box);
 
     const cv = box.querySelector('canvas'), c = cv.getContext('2d');
-    const capSmall = box.querySelector('.huss-cap small'), capText = box.querySelector('.huss-cap b');
+    const capWord = box.querySelector('.huss-cap b'), capSub = box.querySelector('.huss-cap small');
     const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title');
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
     let voice = null;
     try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
-    const S = { lightsOff: 0, huss: 0, shake: 0, dribbling: null, cap: null, voiceOn: false };
+    const S = { lightsOff: 0, huss: 0, shake: 0, contacts: HUSS_HITS, voiceOn: false };
 
     function resize() {
         const w = box.clientWidth || 360, h = box.clientHeight || 640, dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -65,54 +71,39 @@ function hussIntro(done, force) {
     box.querySelector('.huss-skip').onclick = () => finish();
     box.querySelector('.huss-go').onclick = () => { if (typeof sfx !== 'undefined') sfx.good(); finish(); };
 
-    // כתובית שנכתבת אות אחרי אות
-    function setCap(def, now) { S.cap = { small: def.small, text: def.text, dur: def.dur, t: now }; capSmall.textContent = def.small; capText.textContent = ''; }
-    function popHuss(big) {
-        pop.classList.remove('go', 'big'); void pop.offsetWidth;
-        if (big) pop.classList.add('big');
-        pop.classList.add('go');
-        S.huss = 0.22; S.shake = big ? 7 : 3;
+    function popHuss() {
+        pop.classList.remove('go'); void pop.offsetWidth; pop.classList.add('go');
+        S.huss = 0.2; S.shake = 6;
     }
-    // כל נשימה: נשיפה, ובמגע של הכדור ברצפה - "טוק". הצליל מתוזמן קדימה כדי להיות מדויק
-    function scheduleDribble(d, big) {
-        hussEvents.push({ at: d.start, fn: () => { S.dribbling = { start: d.start, period: d.period }; } });
-        hussEvents.push({ at: d.start + d.n * d.period, fn: () => { S.dribbling = null; } });        // אחרי הנשימה האחרונה הכדור חוזר ליד
-        for (let i = 0; i < d.n; i++) {
-            const contact = d.start + (i + 0.5) * d.period;
-            hussEvents.push({ at: contact - 0.14, fn: () => { if (!S.voiceOn) sfx.huss(); popHuss(big); } });
-            hussEvents.push({ at: contact, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
-        }
-    }
-    const hussEvents = [];
+    // ציר הזמן כרשימת אירועים. כשהקול לא מתנגן (מושתק / לא נטען) - הצלילים המסונתזים באים במקומו
+    const events = [];
     function buildTimeline() {
-        hussEvents.length = 0;
-        hussEvents.push({ at: HUSS_TL.cap1.at, fn: t => setCap(HUSS_TL.cap1, t) });
-        hussEvents.push({ at: HUSS_TL.cap2.at, fn: t => setCap(HUSS_TL.cap2, t) });
-        hussEvents.push({ at: HUSS_TL.cap3.at, fn: t => setCap(HUSS_TL.cap3, t) });
-        hussEvents.push({ at: HUSS_TL.dribble1.start - 0.3, fn: () => { S.cap = null; capSmall.textContent = ''; capText.textContent = ''; } });
-        scheduleDribble(HUSS_TL.dribble1, false);
-        hussEvents.push({ at: HUSS_TL.cap4.at, fn: t => setCap(HUSS_TL.cap4, t) });
-        hussEvents.push({ at: HUSS_TL.dribble2.start - 0.4, fn: () => { S.cap = null; capSmall.textContent = ''; capText.textContent = ''; } });
-        scheduleDribble(HUSS_TL.dribble2, true);
-        hussEvents.push({ at: HUSS_TL.title, fn: () => { titleEl.classList.add('show'); S.dribbling = { start: HUSS_TL.title, period: 0.62 }; } });
-        hussEvents.sort((a, b) => a.at - b.at);
+        events.length = 0;
+        for (const [a, b, w] of HUSS_WORDS) {
+            events.push({ at: a, fn: () => { capWord.textContent = w; } });
+            events.push({ at: b - 0.01, fn: () => { if (capWord.textContent === w) capWord.textContent = ''; } });
+        }
+        for (const [a, b, text] of HUSS_SUBS) {
+            events.push({ at: a, fn: () => { capSub.textContent = text; capSub.classList.add('on'); } });
+            events.push({ at: b, fn: () => { capSub.classList.remove('on'); } });
+        }
+        for (const h of HUSS_HITS) {
+            events.push({ at: h - 0.02, fn: () => { popHuss(); if (!S.voiceOn) sfx.huss(); } });
+            events.push({ at: h + 0.03, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
+        }
+        events.push({ at: HUSS_END, fn: () => { titleEl.classList.add('show'); } });
+        events.sort((a, b) => a.at - b.at);
     }
 
     let ei = 0;
     function frame(now) {
         if (finished) return;
         const t = (now - t0) / 1000;
-        while (ei < hussEvents.length && hussEvents[ei].at <= t) hussEvents[ei++].fn(t);
-        S.lightsOff = Math.max(0, Math.min(1, (t - HUSS_TL.lightsOff) / 0.9));
+        while (ei < events.length && events[ei].at <= t) events[ei++].fn(t);
+        // האורות כבים על "me" ונדלקים שוב כשחוזרת המסיבה ("see every single night...")
+        S.lightsOff = t < 4.97 ? Math.max(0, Math.min(1, (t - 1.8) / 0.5)) : Math.max(0, 1 - (t - 4.97) / 0.4);
         if (S.huss > 0) S.huss = Math.max(0, S.huss - 1 / 60);
         if (S.shake > 0.1) S.shake *= 0.86; else S.shake = 0;
-        if (S.cap) {
-            const n = Math.min(S.cap.text.length, Math.floor((t - S.cap.t) / S.cap.dur * S.cap.text.length) + 1);
-            if (capText.textContent.length !== n) {
-                capText.textContent = S.cap.text.slice(0, n);
-                if (n % 2 === 0 && S.cap.text[n - 1] !== ' ') sfx.typeTick();
-            }
-        }
         hussDrawScene(c, W, H, t, S);
         raf = requestAnimationFrame(frame);
     }
@@ -216,6 +207,13 @@ function hussDrawScene(c, W, H, t, S) {
     cone.addColorStop(0, 'rgba(255,225,150,0.26)'); cone.addColorStop(1, 'rgba(255,225,150,0.02)');
     c.fillStyle = cone; c.beginPath(); c.moveTo(lx + 20, gy - 126); c.lineTo(lx + 28, gy - 126); c.lineTo(W * 0.78, gy + 30); c.lineTo(W * 0.18, gy + 30); c.fill();
     c.fillStyle = '#ffe9a8'; c.beginPath(); c.arc(lx + 24, gy - 126, 5, 0, 7); c.fill();
+    { const hx = W * 0.9;                                                   // כדורסל: עמוד, לוח וחישוק עם רשת
+      c.fillStyle = '#2a2440'; c.fillRect(hx - 2, gy - 150, 4, 150);
+      c.fillStyle = 'rgba(232,232,242,0.92)'; c.fillRect(hx - 44, gy - 182, 44, 32);
+      c.strokeStyle = '#c8402a'; c.lineWidth = 2; c.strokeRect(hx - 30, gy - 168, 16, 12);
+      c.strokeStyle = '#ff7a2a'; c.lineWidth = 3; c.beginPath(); c.ellipse(hx - 40, gy - 148, 12, 3.5, 0, 0, 7); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1;
+      for (let q = -10; q <= 10; q += 5) { c.beginPath(); c.moveTo(hx - 40 + q, gy - 147); c.lineTo(hx - 40 + q * 0.5, gy - 132); c.stroke(); } }
     hussDrawKid(c, W / 2 - 6, gy, t, S);
     // וינייטה
     const vg = c.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.hypot(W, H) * 0.6);
@@ -224,31 +222,42 @@ function hussDrawScene(c, W, H, t, S) {
     c.restore();
 }
 
-// הילד: דמות בלוקית (כובע גרב כחול עם כוכב צהוב, קפוצ'ון כחול עם "IN THIS TOWN!") מקפיץ כדור
+// הילד, כמו בסרטון: ראש בהיר עם קריצה וחיוך גדול, כובע גרב כחול עם כוכב צהוב, קפוצ'ון כחול עם "in this town!" בכתב צהוב
+// הכדור: נופל לרצפה ופוגע בה בדיוק בכל HUSS (S.contacts), קופץ בין הפגיעות, ואחרי האחרונה חוזר ליד
+function hussBallY(t, S, top, bot) {
+    const cs = S.contacts;
+    if (!cs || !cs.length) return top;
+    const first = cs[0], last = cs[cs.length - 1];
+    if (t < first - 0.2 || t > last + 0.22) return top;
+    if (t < first) { const u = (t - (first - 0.2)) / 0.2; return top + (bot - top) * u * u; }          // נופל מהיד אל הרצפה
+    if (t >= last) { const u = (t - last) / 0.22; return bot - (bot - top) * (1 - (1 - u) * (1 - u)); } // חוזר ליד
+    for (let i = 0; i < cs.length - 1; i++) {
+        if (t >= cs[i] && t < cs[i + 1]) {
+            const u = (t - cs[i]) / (cs[i + 1] - cs[i]), h = Math.min(1, (cs[i + 1] - cs[i]) / 0.38);
+            return bot - (bot - top) * h * 4 * u * (1 - u);                                              // קשת קפיצה בין שתי פגיעות
+        }
+    }
+    return top;
+}
 function hussDrawKid(c, cx, gy, t, S) {
     const legsH = 46, torsoH = 60, headS = 46, hipY = gy - legsH, shY = hipY - torsoH, headY = shY - headS - 2;
-    const hood = '#2c63e0', hoodDk = '#1f4cb4', skin = '#f3c76b';
-    // כדור: בזמן קפיצות - מתנדנד בין היד לרצפה; אחרת מוחזק ליד
-    const R = 13, ballTop = shY + 56, ballBot = gy - R;
-    let by = ballTop, bx = cx + 50, frac = 0;
-    if (S.dribbling && t >= S.dribbling.start) {
-        frac = ((t - S.dribbling.start) / S.dribbling.period) % 1;
-        const u = 2 * frac - 1; by = ballTop + (ballBot - ballTop) * (1 - u * u);
-    }
+    const hood = '#2a4fb0', hoodDk = '#1c3a8a', skin = '#e9e8ee', pants = '#1d2747';
+    const R = 13, ballTop = shY + 56, ballBot = gy - R, bx = cx + 50;
+    const by = hussBallY(t, S, ballTop, ballBot), near = (by - ballTop) / (ballBot - ballTop);
     c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(cx, gy + 2, 40, 8, 0, 0, 7); c.fill();       // צל הדמות
-    const near = (by - ballTop) / (ballBot - ballTop);
     c.fillStyle = 'rgba(0,0,0,' + (0.18 + 0.3 * near) + ')'; c.beginPath(); c.ellipse(bx, gy + 4, 10 + 8 * near, 3 + 2 * near, 0, 0, 7); c.fill();   // צל הכדור
     // רגליים ונעליים
-    for (const s of [-1, 1]) { hussBlock(c, cx + s * 14 - 11, hipY, 22, legsH, '#2d3140'); hussBlock(c, cx + s * 14 - 13, gy - 9, 26, 9, '#16161d', 'rgba(0,0,0,0.3)'); }
+    for (const s of [-1, 1]) { hussBlock(c, cx + s * 14 - 11, hipY, 22, legsH, pants); hussBlock(c, cx + s * 14 - 13, gy - 9, 26, 9, '#16161d', 'rgba(0,0,0,0.3)'); }
     // יד שמאל תלויה
     hussBlock(c, cx - 48, shY + 4, 14, 46, hood, hoodDk);
     c.fillStyle = skin; c.fillRect(cx - 48, shY + 50, 14, 10); c.strokeStyle = '#0b0a14'; c.lineWidth = 2; c.strokeRect(cx - 48, shY + 50, 14, 10);
-    // גוף: קפוצ'ון עם כיס, שרוכים וכיתוב
+    // גוף: קפוצ'ון עם שרוכים, כיס, ו"in this town!" בכתב צהוב נטוי
     hussBlock(c, cx - 33, shY, 66, torsoH, hood, hoodDk);
-    c.fillStyle = hoodDk; c.fillRect(cx - 22, shY + 38, 44, 18); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1.5; c.strokeRect(cx - 22, shY + 38, 44, 18);
+    c.fillStyle = hoodDk; c.fillRect(cx - 22, shY + 40, 44, 16); c.strokeStyle = 'rgba(0,0,0,0.5)'; c.lineWidth = 1.5; c.strokeRect(cx - 22, shY + 40, 44, 16);
     c.fillStyle = '#ffd23d'; c.fillRect(cx - 9, shY + 2, 3, 15); c.fillRect(cx + 6, shY + 2, 3, 15);
-    c.fillStyle = '#e8b830'; c.font = 'bold 8px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
-    c.fillText('IN THIS', cx, shY + 22); c.fillText('TOWN!', cx, shY + 31);
+    for (const [sx, sy] of [[-24, 8], [-16, 30], [22, 12], [26, 32], [-27, 22], [12, 36]]) { c.fillStyle = 'rgba(255,224,120,0.7)'; c.fillRect(cx + sx, shY + sy, 1.6, 1.6); }   // כוכבונים על הבד
+    c.save(); c.fillStyle = '#e6c441'; c.font = 'italic 700 10px Georgia, "Times New Roman", serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.direction = 'ltr';
+    c.translate(cx, shY + 28); c.rotate(-0.04); c.fillText('in this town!', 0, 0); c.restore();
     // יד ימין עם הכדור: עוקבת אחרי הכדור כלפי מטה
     const handY = Math.max(shY + 30, Math.min(shY + 62, by - R - 2));
     c.save(); c.strokeStyle = '#0b0a14'; c.lineWidth = 17; c.lineCap = 'round';
@@ -256,17 +265,19 @@ function hussDrawKid(c, cx, gy, t, S) {
     c.strokeStyle = hood; c.lineWidth = 13; c.beginPath(); c.moveTo(cx + 40, shY + 10); c.lineTo(cx + 48, handY); c.stroke(); c.restore();
     c.fillStyle = skin; c.beginPath(); c.arc(cx + 48, handY + 2, 7.5, 0, 7); c.fill(); c.strokeStyle = '#0b0a14'; c.lineWidth = 2; c.stroke();
     // כדורסל
-    c.save(); c.translate(bx, by); c.rotate(t * 3 + frac * 6);
-    const bg = c.createRadialGradient(-4, -4, 2, 0, 0, R); bg.addColorStop(0, '#e69a45'); bg.addColorStop(1, '#a85a1c');
+    c.save(); c.translate(bx, by); c.rotate(t * 3);
+    const bg = c.createRadialGradient(-4, -4, 2, 0, 0, R); bg.addColorStop(0, '#c98240'); bg.addColorStop(1, '#8f4f1c');
     c.fillStyle = bg; c.beginPath(); c.arc(0, 0, R, 0, 7); c.fill();
-    c.strokeStyle = '#2a1408'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, R, 0, 7); c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, -R); c.lineTo(0, R);
+    c.strokeStyle = '#1f1008'; c.lineWidth = 1.6; c.beginPath(); c.arc(0, 0, R, 0, 7); c.moveTo(-R, 0); c.lineTo(R, 0); c.moveTo(0, -R); c.lineTo(0, R);
     c.moveTo(-R * 0.7, -R * 0.7); c.quadraticCurveTo(0, 0, -R * 0.7, R * 0.7); c.moveTo(R * 0.7, -R * 0.7); c.quadraticCurveTo(0, 0, R * 0.7, R * 0.7); c.stroke();
     c.restore();
-    // ראש: פנים משועממות, ובכל "הס" - פה פעור
-    hussBlock(c, cx - 24, headY, 48, headS, skin, 'rgba(160,100,20,0.22)');
-    c.fillStyle = '#16121c'; c.fillRect(cx - 14, headY + 20, 5, 8); c.fillRect(cx + 9, headY + 20, 5, 8);
-    if (S.huss > 0) { c.fillStyle = '#3a1210'; c.beginPath(); c.ellipse(cx, headY + 36, 7, 5.5, 0, 0, 7); c.fill(); c.strokeStyle = '#16121c'; c.lineWidth = 1.5; c.stroke(); }
-    else { c.fillStyle = '#16121c'; c.fillRect(cx - 7, headY + 35, 14, 3); }
+    // ראש: עין פתוחה, עין קורצת וחיוך גדול (ב-HUSS - פה פעור לרווחה)
+    hussBlock(c, cx - 24, headY, 48, headS, skin, 'rgba(120,120,140,0.22)');
+    c.fillStyle = '#16121c'; c.beginPath(); c.ellipse(cx - 11, headY + 22, 3.4, 4.6, 0, 0, 7); c.fill();               // עין שמאל פתוחה
+    c.strokeStyle = '#16121c'; c.lineWidth = 2.4; c.lineCap = 'round';                                                   // עין ימין קורצת "^"
+    c.beginPath(); c.moveTo(cx + 6, headY + 24); c.lineTo(cx + 11, headY + 19); c.lineTo(cx + 16, headY + 24); c.stroke();
+    if (S.huss > 0) { c.fillStyle = '#7a1620'; c.beginPath(); c.ellipse(cx, headY + 36, 9, 7, 0, 0, 7); c.fill(); c.strokeStyle = '#16121c'; c.lineWidth = 1.6; c.stroke(); }
+    else { c.fillStyle = '#7a1620'; c.beginPath(); c.moveTo(cx - 10, headY + 31); c.lineTo(cx + 10, headY + 31); c.quadraticCurveTo(cx, headY + 46, cx - 10, headY + 31); c.closePath(); c.fill(); c.strokeStyle = '#16121c'; c.lineWidth = 1.6; c.stroke(); }
     // כובע גרב כחול עם כוכב צהוב
     c.fillStyle = hood; c.fillRect(cx - 27, headY - 14, 54, 26); c.fillStyle = hoodDk; c.fillRect(cx - 27, headY + 4, 54, 8);
     c.strokeStyle = '#0b0a14'; c.lineWidth = 2; c.strokeRect(cx - 27, headY - 14, 54, 26);
