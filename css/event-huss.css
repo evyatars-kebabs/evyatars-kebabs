@@ -37,6 +37,8 @@
     background: linear-gradient(135deg, #2c63e0, #1f4cb4); box-shadow: 0 4px 0 #14307a, 0 0 18px rgba(80, 130, 255, .5); animation: hussBounce2 .62s ease-in-out infinite; }
 @keyframes hussBounce2 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
 .huss-card-body { flex: 1; min-width: 0; }
+.new-badge.huss-soon { background: linear-gradient(180deg, #9a6bff, #6a3ad8); color: #fff; animation: hussSoon 1.6s ease-in-out infinite; }
+@keyframes hussSoon { 0%, 100% { opacity: 1; } 50% { opacity: .55; } }
 .huss-card-body h3 { margin: 0 0 3px; font-family: 'Secular One', 'Rubik', sans-serif; font-weight: 400; font-size: 1.15rem; color: #fff; text-shadow: 0 0 14px rgba(150, 120, 255, .8); }
 .huss-card-body p { margin: 0 0 9px; font-size: .82rem; line-height: 1.4; color: #d9ceff; }
 .huss-card-btn { padding: 8px 16px; border-radius: 999px; cursor: pointer; font-size: .9rem; font-weight: 700; color: #1a1448;
