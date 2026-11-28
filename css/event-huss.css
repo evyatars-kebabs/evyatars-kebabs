@@ -19,8 +19,8 @@
 .huss-gate b { font-family: 'Secular One', 'Rubik', sans-serif; font-weight: 400; font-size: 1.25rem; text-shadow: 0 0 14px rgba(255, 210, 90, .8); }
 .huss-gate small { opacity: .7; }
 @keyframes hussBounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(18px); } }
-.huss-title { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: flex-start; gap: 10px; padding: 16% 24px 24px; text-align: center;
-    background: radial-gradient(ellipse at 50% 45%, rgba(5, 7, 22, .55), rgba(5, 7, 22, .88)); }
+.huss-title { position: absolute; inset: 0; z-index: 2; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center;
+    background: radial-gradient(ellipse at 50% 50%, rgba(5, 7, 22, .78), rgba(5, 7, 22, .92)); }
 .huss-title.show { display: flex; animation: hussTitleIn .7s cubic-bezier(.2, 1.4, .4, 1) both; }
 @keyframes hussTitleIn { from { transform: scale(.8); opacity: 0; } to { transform: none; opacity: 1; } }
 .huss-kicker { font-family: 'Secular One', 'Rubik', sans-serif; letter-spacing: 4px; color: #ffd23d; font-size: .95rem; direction: ltr; }
@@ -28,3 +28,6 @@
     text-shadow: 0 4px 0 #3a1f6a, 0 0 28px rgba(150, 120, 255, .9); }
 .huss-title p { color: #e6dcff; line-height: 1.5; margin: 0 0 8px; }
 .huss-go { min-width: 220px; }
+.huss-replay { margin-top: 2px; padding: 9px 20px; border-radius: 999px; cursor: pointer; font-size: .95rem; color: #e6dcff;
+    background: rgba(255, 255, 255, .08); border: 1px solid rgba(190, 170, 255, .45); backdrop-filter: blur(4px); }
+.huss-replay:active { transform: scale(.95); }
