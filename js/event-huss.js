@@ -9,37 +9,16 @@
 const HUSS_INTRO_KEY = 'kebab_huss_intro';
 
 // ציר זמן (שניות מהרגע שמקישים "התחל")
-// קריינות בקול המובנה של המכשיר (speechSynthesis): נמוך ויבש. בלי קול באנגלית - רק כתוביות וצלילים
-const HUSS_SPEECH = [
-    [0.9, 'In this town,'],
-    [2.6, 'everybody goes out partying,'],
-    [5.5, 'except me.'],
-    [10.4, 'I just stay and practice.']
-];
-function hussPickVoice() {
-    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-    const en = vs.filter(v => /^en[-_]/i.test(v.lang));
-    for (const n of ['Daniel', 'Google UK English Male', 'Microsoft Guy', 'Microsoft Ryan', 'Aaron', 'Alex', 'Arthur', 'Oliver', 'Fred', 'Google US English']) {
-        const v = en.find(x => x.name.includes(n)); if (v) return v;
-    }
-    return en.find(v => /male/i.test(v.name) && !/female/i.test(v.name)) || en[0] || null;
-}
-function hussSpeak(text) {
-    if (!window.speechSynthesis || (typeof sfx !== 'undefined' && sfx.isMuted())) return;
-    const v = hussPickVoice(); if (!v) return;
-    const u = new SpeechSynthesisUtterance(text);
-    u.voice = v; u.lang = v.lang; u.rate = 0.86; u.pitch = 0.6; u.volume = 1;
-    speechSynthesis.speak(u);
-}
+const HUSS_VOICE = 'audio/huss-intro.mp3';   // פס הקול: קריינות AI (ElevenLabs, קול Justin) + שלוש נשימות "Huss" בקול אנושי, ערוך לציר הזמן
 const HUSS_TL = {
-    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 1.2 },
-    cap2: { at: 2.6, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 2.3 },
-    cap3: { at: 5.5, small: '', text: 'חוץ ממני.', dur: 1.3 },
-    lightsOff: 6.4,                                  // האורות בעיר כבים על "me"
-    dribble1: { start: 7.8, period: 0.62, n: 3 },    // שלוש נשימות איטיות
-    cap4: { at: 10.4, small: '', text: 'אני נשאר להתאמן.', dur: 1.2 },
-    dribble2: { start: 12.0, period: 0.36, n: 3 },   // שלוש מהירות וחזקות
-    title: 13.7                                      // כרטיס הכותרת
+    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 0.9 },
+    cap2: { at: 2.1, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 1.4 },
+    cap3: { at: 4.07, small: '', text: 'חוץ ממני.', dur: 0.7 },
+    lightsOff: 4.3,                                  // האורות בעיר כבים על "me"
+    dribble1: { start: 5.3, period: 0.62, n: 3 },    // שלוש נשימות איטיות
+    cap4: { at: 8.0, small: '', text: 'אני נשאר להתאמן.', dur: 1.1 },
+    dribble2: { start: 9.8, period: 0.36, n: 3 },    // שלוש מהירות וחזקות
+    title: 11.5                                      // כרטיס הכותרת
 };
 
 function hussIntro(done, force) {
@@ -63,8 +42,9 @@ function hussIntro(done, force) {
     const capSmall = box.querySelector('.huss-cap small'), capText = box.querySelector('.huss-cap b');
     const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title');
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
-    if (window.speechSynthesis) speechSynthesis.getVoices();                 // מתחיל לטעון את רשימת הקולות
-    const S = { lightsOff: 0, huss: 0, shake: 0, dribbling: null, cap: null };
+    let voice = null;
+    try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
+    const S = { lightsOff: 0, huss: 0, shake: 0, dribbling: null, cap: null, voiceOn: false };
 
     function resize() {
         const w = box.clientWidth || 360, h = box.clientHeight || 640, dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -77,7 +57,7 @@ function hussIntro(done, force) {
         finished = true;
         cancelAnimationFrame(raf);
         window.removeEventListener('resize', resize);
-        if (window.speechSynthesis) speechSynthesis.cancel();
+        if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
         store.set(HUSS_INTRO_KEY, '1');
         box.remove();
         if (done) done();
@@ -99,14 +79,13 @@ function hussIntro(done, force) {
         hussEvents.push({ at: d.start + d.n * d.period, fn: () => { S.dribbling = null; } });        // אחרי הנשימה האחרונה הכדור חוזר ליד
         for (let i = 0; i < d.n; i++) {
             const contact = d.start + (i + 0.5) * d.period;
-            hussEvents.push({ at: contact - 0.14, fn: () => { sfx.huss(); popHuss(big); } });
+            hussEvents.push({ at: contact - 0.14, fn: () => { if (!S.voiceOn) sfx.huss(); popHuss(big); } });
             hussEvents.push({ at: contact, fn: () => sfx.dribble() });
         }
     }
     const hussEvents = [];
     function buildTimeline() {
         hussEvents.length = 0;
-        for (const [at, text] of HUSS_SPEECH) hussEvents.push({ at, fn: () => hussSpeak(text) });
         hussEvents.push({ at: HUSS_TL.cap1.at, fn: t => setCap(HUSS_TL.cap1, t) });
         hussEvents.push({ at: HUSS_TL.cap2.at, fn: t => setCap(HUSS_TL.cap2, t) });
         hussEvents.push({ at: HUSS_TL.cap3.at, fn: t => setCap(HUSS_TL.cap3, t) });
@@ -143,10 +122,17 @@ function hussIntro(done, force) {
         if (typeof sfx !== 'undefined') { sfx.unlock(); sfx.tap(); }
         box.querySelector('.huss-gate').remove();
         buildTimeline();
-        // פתיחת הקול בנגיעה (iOS דורש שהדיבור הראשון יתחיל ממחווה של המשתמש)
-        if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); }
-        t0 = performance.now();
-        raf = requestAnimationFrame(frame);
+        // מתחילים את ציר הזמן ברגע שהקול באמת מתחיל להתנגן (כדי שהכתוביות והכדור יהיו מסונכרנים אליו).
+        // אם אין קול (מושתק / לא נטען) - מתחילים מיד
+        let go = false;
+        const run = () => { if (go || finished) return; go = true; S.voiceOn = !!(voice && !voice.paused); t0 = performance.now() - (voice && !voice.paused ? voice.currentTime * 1000 : 0); raf = requestAnimationFrame(frame); };
+        if (voice && !(typeof sfx !== 'undefined' && sfx.isMuted())) {
+            voice.addEventListener('playing', run, { once: true });
+            voice.currentTime = 0;
+            const pr = voice.play();
+            if (pr && pr.catch) pr.catch(() => run());
+            setTimeout(run, 2500);                        // גיבוי: הקול נתקע בטעינה
+        } else run();
     }
     box.querySelector('.huss-gate').onclick = begin;
     resize();
