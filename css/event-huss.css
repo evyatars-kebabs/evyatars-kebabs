@@ -28,6 +28,17 @@
     text-shadow: 0 4px 0 #3a1f6a, 0 0 28px rgba(150, 120, 255, .9); }
 .huss-title p { color: #e6dcff; line-height: 1.5; margin: 0 0 8px; }
 .huss-go { min-width: 220px; }
-.huss-replay { margin-top: 2px; padding: 9px 20px; border-radius: 999px; cursor: pointer; font-size: .95rem; color: #e6dcff;
-    background: rgba(255, 255, 255, .08); border: 1px solid rgba(190, 170, 255, .45); backdrop-filter: blur(4px); }
-.huss-replay:active { transform: scale(.95); }
+
+/* כרטיס האירוע במסך הבית: ביניים בין האתגרים היומיים לרשימת המשחקים */
+.huss-card { position: relative; display: flex; align-items: center; gap: 14px; margin-bottom: 14px; padding: 14px; border-radius: 20px; overflow: hidden;
+    border: 1px solid rgba(160, 130, 255, .55); box-shadow: 0 0 22px rgba(120, 90, 255, .25), inset 0 1px 0 rgba(255, 255, 255, .12);
+    background: radial-gradient(circle at 15% 20%, rgba(255, 248, 210, .2), transparent 32%), linear-gradient(135deg, #1a1448, #2b1658 55%, #43205f); }
+.huss-card-art { flex: none; width: 62px; height: 62px; border-radius: 16px; display: grid; place-items: center; font-size: 2.2rem;
+    background: linear-gradient(135deg, #2c63e0, #1f4cb4); box-shadow: 0 4px 0 #14307a, 0 0 18px rgba(80, 130, 255, .5); animation: hussBounce2 .62s ease-in-out infinite; }
+@keyframes hussBounce2 { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(5px); } }
+.huss-card-body { flex: 1; min-width: 0; }
+.huss-card-body h3 { margin: 0 0 3px; font-family: 'Secular One', 'Rubik', sans-serif; font-weight: 400; font-size: 1.15rem; color: #fff; text-shadow: 0 0 14px rgba(150, 120, 255, .8); }
+.huss-card-body p { margin: 0 0 9px; font-size: .82rem; line-height: 1.4; color: #d9ceff; }
+.huss-card-btn { padding: 8px 16px; border-radius: 999px; cursor: pointer; font-size: .9rem; font-weight: 700; color: #1a1448;
+    background: linear-gradient(180deg, #ffe27a, #ffb020); border: 0; box-shadow: 0 3px 0 #a8670a; }
+.huss-card-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #a8670a; }

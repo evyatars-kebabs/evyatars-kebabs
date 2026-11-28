@@ -33,7 +33,7 @@ function hussIntro(done, force) {
         '<div class="huss-pop">HUSS</div>' +
         '<button class="huss-skip">דלג ›</button>' +
         '<div class="huss-title"><div class="huss-kicker">IN THIS TOWN…</div><h2>אירוע HUSS</h2>' +
-        '<p>כולם יוצאים למסיבה.<br>אתם נשארים לשחק.</p><button class="btn huss-go">יאללה, מתחילים</button><button class="huss-replay">🎬 צפו שוב בפתיח</button></div>' +
+        '<p>כולם יוצאים למסיבה.<br>אתם נשארים לשחק.</p><button class="btn huss-go">יאללה, מתחילים</button></div>' +
         '<div class="huss-gate"><span class="huss-gate-ico">🏀</span><b>הקישו כדי להתחיל</b><small>🔊 עם צליל</small></div>';
     host.appendChild(box);
 
@@ -112,18 +112,6 @@ function hussIntro(done, force) {
         hussDrawScene(c, W, H, t, S);
         raf = requestAnimationFrame(frame);
     }
-    // צפייה חוזרת: חוזרים להתחלה של ציר הזמן (בלי מסך ההתחלה, הצליל כבר פתוח)
-    function replay() {
-        if (finished || !started) return;
-        titleEl.classList.remove('show');
-        Object.assign(S, { lightsOff: 0, huss: 0, shake: 0, dribbling: null, cap: null });
-        capSmall.textContent = ''; capText.textContent = '';
-        pop.classList.remove('go', 'big');
-        buildTimeline(); ei = 0;
-        t0 = performance.now();
-        if (typeof sfx !== 'undefined') sfx.tap();
-    }
-    box.querySelector('.huss-replay').onclick = replay;
     function begin() {
         if (started) return;
         started = true;
