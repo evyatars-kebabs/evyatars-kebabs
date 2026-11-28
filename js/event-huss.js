@@ -32,8 +32,9 @@ const HUSS_SUBS = [                                  // תרגום לעברית 
 ];
 const HUSS_HITS = [2.26, 2.47, 2.66, 3.22, 3.44, 3.62];   // שש "HUSS!" - הכדור פוגע ברצפה בכל אחת
 const HUSS_BOOMS = [[9.4, 14], [11.3, 28]];              // שני ה"בום" לפני הקול העמוק: [זמן, כמה שיפודים יורדים]
-const HUSS_BEAT0 = 12.46, HUSS_BEAT = 0.4, HUSS_BEATS = 42;   // הביט (150 BPM) נכנס מיד אחרי "parties": בעיטה כל 0.4 שנייה
-const HUSS_END = 19.0;                                    // כרטיס הכותרת - נכנס מעל הביט שממשיך לנגן
+// הביט: דרמטי ואיטי (~80 BPM, 808 כבד ומסונכרן). זמני פגיעות ה-808 נמדדו מהאודיו; הראשונה נוחתת מיד אחרי "parties"
+const HUSS_DROPS = [12.52, 13.26, 14.38, 15.33, 16.27, 16.82, 17.39, 18.51, 19.26, 19.83];
+const HUSS_END = 17.5;                                    // כרטיס הכותרת - נכנס מעל הביט שממשיך לנגן
 
 function hussIntro(done, force) {
     if (!force && store.get(HUSS_INTRO_KEY) === '1') { if (done) done(); return; }
@@ -58,7 +59,7 @@ function hussIntro(done, force) {
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
     let voice = null;
     try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
-    const BEATS = Array.from({ length: HUSS_BEATS }, (_, i) => HUSS_BEAT0 + i * HUSS_BEAT);
+    const BEATS = HUSS_DROPS;
     const S = { lightsOff: 0, huss: 0, shake: 0, pulse: 0, pulseHue: 0, contacts: HUSS_HITS.concat(BEATS), voiceOn: false };
 
     function resize() {
@@ -124,12 +125,11 @@ function hussIntro(done, force) {
             events.push({ at: h - 0.02, fn: () => { popHuss(); if (!S.voiceOn) sfx.huss(); } });
             events.push({ at: h + 0.03, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
         }
-        // הביט: כל בעיטה - פעימת צבע בעיר והכדור פוגע ברצפה; כל תיבה (4 פעימות) - גשם שיפודים
+        // הביט: כל פגיעת 808 - פעימת צבע בעיר, רעידה והכדור פוגע ברצפה; כל פגיעה שלישית - גשם שיפודים
         BEATS.forEach((at, i) => {
-            if (at > HUSS_END + 6) return;
-            events.push({ at: at - 0.01, fn: () => { S.pulse = 1; S.pulseHue = (S.pulseHue + 1) % 4; if (i % 4 === 0 && i < 16) boomLite(); if (!S.voiceOn && i < 24) sfx.dribble(); } });
+            events.push({ at: at - 0.01, fn: () => { S.pulse = 1; S.pulseHue = (S.pulseHue + 1) % 4; S.shake = Math.max(S.shake, 5); if (i % 3 === 0 && at < HUSS_END) boomLite(); if (!S.voiceOn) sfx.boom(); } });
         });
-        events.push({ at: HUSS_BEAT0 + 0.3, fn: () => { capWord.textContent = 'kebab party!'; capWord.className = 'beat'; capSub.textContent = 'מסיבת קבב!'; capSub.classList.add('on'); } });
+        events.push({ at: HUSS_DROPS[0] + 0.25, fn: () => { capWord.textContent = 'kebab party!'; capWord.className = 'beat'; capSub.textContent = 'מסיבת קבב!'; capSub.classList.add('on'); } });
         events.push({ at: HUSS_END - 0.2, fn: () => { capWord.textContent = ''; capWord.className = ''; capSub.classList.remove('on'); } });
         for (const [at, n] of HUSS_BOOMS) events.push({ at, fn: () => { boom(n); if (!S.voiceOn) sfx.boom(); } });
         events.push({ at: HUSS_END, fn: () => { titleEl.classList.add('show'); } });
@@ -258,7 +258,7 @@ function hussDrawScene(c, W, H, t, S) {
       for (let q = -10; q <= 10; q += 5) { c.beginPath(); c.moveTo(hx - 40 + q, gy - 147); c.lineTo(hx - 40 + q * 0.5, gy - 132); c.stroke(); } }
     c.save(); c.translate(0, -S.pulse * 5); hussDrawKid(c, W / 2 - 6, gy, t, S); c.restore();
     if (S.pulse > 0) {                                                       // פעימת צבע על כל בעיטה של הביט
-        const cols = ['255,60,160', '40,220,255', '255,210,60', '160,110,255'];
+        const cols = ['255,170,50', '255,70,40', '255,205,90', '210,60,40'];            // זהב ואדום - דרמטי
         const g2 = c.createRadialGradient(W / 2, gy - 60, 10, W / 2, gy - 60, 280);
         g2.addColorStop(0, 'rgba(' + cols[S.pulseHue] + ',' + (0.38 * S.pulse) + ')'); g2.addColorStop(1, 'rgba(' + cols[S.pulseHue] + ',0)');
         c.fillStyle = g2; c.fillRect(-20, -20, W + 40, H + 40);
