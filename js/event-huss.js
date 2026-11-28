@@ -63,7 +63,7 @@ function hussIntro(done, force) {
     let voice = null;                                  // נגן רגיל (גיבוי): בלי לולאה חלקה לגמרי
     try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
     // נגינה ב-WebAudio: מאפשרת לולאה מדויקת לדגימה של אזור "השיר" אחרי שהאינטרו נגמר
-    let actx = null, abuf = null, asrc = null, aStart = 0, useWA = false;
+    let actx = null, abuf = null, asrc = null, again = null, aStart = 0, useWA = false;
     const bufReady = new Promise(res => {
         try {
             const AC = window.AudioContext || window.webkitAudioContext;
@@ -87,11 +87,19 @@ function hussIntro(done, force) {
         finished = true;
         cancelAnimationFrame(raf);
         window.removeEventListener('resize', resize);
-        if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
-        if (asrc) { try { asrc.stop(); } catch (e) { /* ignore */ } }
-        if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
         store.set(HUSS_INTRO_KEY, '1');                                          // קודם מסמנים שצפו, ואז מתחילה מוזיקת הרקע
-        if (typeof HuTheme !== 'undefined') HuTheme.hold(false);
+        // מוזיקת הרקע ממשיכה בדיוק מהמקום שבו הפתיח הפסיק: אם השיר כבר בלולאה, מעבירים לה את אותו צליל חי
+        // (אותו מקור, בלי הפסקה) והוא רק יורד בהדרגה לעוצמת הרקע. אם יצאו מוקדם - הרקע מתחיל מתחילת הלולאה
+        let adopted = false, resume = null;
+        const inLoop = actx && asrc && again && (actx.currentTime - aStart) >= HUSS_LOOP[0];
+        if (inLoop && typeof HuTheme !== 'undefined') adopted = HuTheme.adopt(actx, asrc, again, abuf);
+        if (!adopted && voice && !voice.paused && voice.currentTime >= HUSS_LOOP[0]) resume = voice.currentTime;   // נגן הגיבוי
+        if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
+        if (!adopted) {
+            if (asrc) { try { asrc.stop(); } catch (e) { /* ignore */ } }
+            if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
+        }
+        if (typeof HuTheme !== 'undefined') HuTheme.hold(false, resume);
         box.remove();
         if (done) done();
     }
@@ -206,7 +214,7 @@ function hussIntro(done, force) {
             if (actx && abuf) {
                 asrc = actx.createBufferSource(); asrc.buffer = abuf;
                 asrc.loop = true; asrc.loopStart = HUSS_LOOP[0]; asrc.loopEnd = HUSS_LOOP[1];
-                asrc.connect(actx.destination);
+                again = actx.createGain(); asrc.connect(again); again.connect(actx.destination);
                 aStart = actx.currentTime + 0.06; asrc.start(aStart);
                 useWA = true; go = true; S.voiceOn = true;
                 raf = requestAnimationFrame(frame);
