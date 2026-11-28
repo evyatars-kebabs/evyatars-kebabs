@@ -9,16 +9,16 @@
 const HUSS_INTRO_KEY = 'kebab_huss_intro';
 
 // ציר זמן (שניות מהרגע שמקישים "התחל")
-const HUSS_VOICE = 'audio/huss-intro.mp3';   // פס הקול: קריינות AI (ElevenLabs, קול Justin) + שלוש נשימות "Huss" בקול אנושי, ערוך לציר הזמן
+const HUSS_VOICE = 'audio/huss-intro.mp3';   // פס הקול: קול קרטוני (ElevenLabs, "Peanut") בקריינות יבשה, "Huss" נלהב בכל אגרוף, וצלילי אגרוף שנוצרו בקוד
 const HUSS_TL = {
-    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 0.9 },
-    cap2: { at: 2.1, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 1.4 },
-    cap3: { at: 4.07, small: '', text: 'חוץ ממני.', dur: 0.7 },
-    lightsOff: 4.3,                                  // האורות בעיר כבים על "me"
-    dribble1: { start: 5.3, period: 0.62, n: 3 },    // שלוש נשימות איטיות
-    cap4: { at: 8.0, small: '', text: 'אני נשאר להתאמן.', dur: 1.1 },
-    dribble2: { start: 9.8, period: 0.36, n: 3 },    // שלוש מהירות וחזקות
-    title: 11.5                                      // כרטיס הכותרת
+    cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 0.95 },
+    cap2: { at: 2.25, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 1.6 },
+    cap3: { at: 4.42, small: '', text: 'חוץ ממני.', dur: 0.7 },
+    lightsOff: 4.6,                                  // האורות בעיר כבים על "me"
+    dribble1: { start: 5.7, period: 0.62, n: 3 },    // שלוש "הס" איטיות - כל אחת אגרוף
+    cap4: { at: 8.3, small: '', text: 'אני נשאר להתאמן.', dur: 1.3 },
+    dribble2: { start: 10.3, period: 0.36, n: 3 },   // שלוש מהירות וחזקות
+    title: 12.0                                      // כרטיס הכותרת
 };
 
 function hussIntro(done, force) {
@@ -80,7 +80,7 @@ function hussIntro(done, force) {
         for (let i = 0; i < d.n; i++) {
             const contact = d.start + (i + 0.5) * d.period;
             hussEvents.push({ at: contact - 0.14, fn: () => { if (!S.voiceOn) sfx.huss(); popHuss(big); } });
-            hussEvents.push({ at: contact, fn: () => sfx.dribble() });
+            hussEvents.push({ at: contact, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
         }
     }
     const hussEvents = [];
