@@ -1,7 +1,7 @@
 /* ============================================================
    מוזיקת רקע: שיר הנושא של אירוע HUSS מתנגן ברצף על כל המסכים של המשחק.
    - מנגן את אזור הלולאה של audio/huss-intro.mp3 (אותו קובץ של הפתיח, בלי קובץ נוסף) בלולאה חלקה ב-WebAudio.
-   - מתחיל בנגיעה הראשונה במסך (הדפדפן לא מאפשר מוזיקה לפני כן), ומכבד את כפתור הצליל הקיים (sfx.toggle).
+   - מתחיל רק אחרי שצפו בפתיח של האירוע (ובנגיעה במסך - הדפדפן לא מאפשר מוזיקה לפני כן), ומכבד את כפתור הצליל הקיים (sfx.toggle).
    - נעצר כשהלשונית ברקע, ובזמן הפתיח (שמנגן את השיר בעצמו) - וחוזר כשהוא נגמר.
    - עוצמה נמוכה יחסית (VOL) כדי שצלילי המשחקים יישמעו מעליו.
    ============================================================ */
@@ -10,7 +10,9 @@ const HuTheme = (() => {
     let raw = null, ctx = null, buf = null, src = null, gain = null;
     let unlocked = false, held = 0, failed = false;
     const muted = () => typeof sfx !== 'undefined' && sfx.isMuted();
-    const wanted = () => unlocked && !muted() && !held && !document.hidden && !failed;
+    // המוזיקה מתחילה רק אחרי שצפו בפתיח (event-huss.js מסמן את זה כשהוא נסגר)
+    const seen = () => { try { return localStorage.getItem('kebab_huss_intro') === '1'; } catch (e) { return false; } };
+    const wanted = () => unlocked && seen() && !muted() && !held && !document.hidden && !failed;
 
     function prefetch() {
         if (raw || !window.fetch) return;

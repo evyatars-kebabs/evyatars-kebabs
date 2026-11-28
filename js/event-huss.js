@@ -90,8 +90,8 @@ function hussIntro(done, force) {
         if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
         if (asrc) { try { asrc.stop(); } catch (e) { /* ignore */ } }
         if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
+        store.set(HUSS_INTRO_KEY, '1');                                          // קודם מסמנים שצפו, ואז מתחילה מוזיקת הרקע
         if (typeof HuTheme !== 'undefined') HuTheme.hold(false);
-        store.set(HUSS_INTRO_KEY, '1');
         box.remove();
         if (done) done();
     }
