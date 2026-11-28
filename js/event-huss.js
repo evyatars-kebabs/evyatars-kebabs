@@ -32,8 +32,10 @@ const HUSS_SUBS = [                                  // תרגום לעברית 
 ];
 const HUSS_HITS = [2.26, 2.47, 2.66, 3.22, 3.44, 3.62];   // שש "HUSS!" - הכדור פוגע ברצפה בכל אחת
 const HUSS_BOOMS = [[9.4, 14], [11.3, 28]];              // שני ה"בום" לפני הקול העמוק: [זמן, כמה שיפודים יורדים]
-// הביט: דרמטי ואיטי (~80 BPM, 808 כבד ומסונכרן). זמני פגיעות ה-808 נמדדו מהאודיו; הראשונה נוחתת מיד אחרי "parties"
-const HUSS_DROPS = [12.52, 13.26, 14.38, 15.33, 16.27, 16.82, 17.39, 18.51, 19.26, 19.83];
+// שיר הנושא: דרמטי ואיטי (~80 BPM, 808 כבד). הקובץ מנגן פעם אחת עד סוף האינטרו, ואז אזור הלולאה (שש תיבות של 3 שניות)
+// חוזר על עצמו בלי רווח כל עוד כרטיס הכותרת פתוח. זמני פגיעות ה-808 נמדדו מהאודיו; הראשונה נוחתת מיד אחרי "parties"
+const HUSS_LOOP = [13.65, 31.65];
+const HUSS_DROPS = [12.53, 13.65, 14.41, 15.53, 16.65, 17.40, 17.97, 18.54, 19.66, 20.41, 21.52, 22.65, 23.41, 23.96, 24.53, 25.65, 26.41, 27.53, 28.65, 29.41, 29.98, 30.53];
 const HUSS_END = 17.5;                                    // כרטיס הכותרת - נכנס מעל הביט שממשיך לנגן
 
 function hussIntro(done, force) {
@@ -57,8 +59,19 @@ function hussIntro(done, force) {
     const capWord = box.querySelector('.huss-cap b'), capSub = box.querySelector('.huss-cap small');
     const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title'), flashEl = box.querySelector('.huss-flash');
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
-    let voice = null;
+    let voice = null;                                  // נגן רגיל (גיבוי): בלי לולאה חלקה לגמרי
     try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
+    // נגינה ב-WebAudio: מאפשרת לולאה מדויקת לדגימה של אזור "השיר" אחרי שהאינטרו נגמר
+    let actx = null, abuf = null, asrc = null, aStart = 0, useWA = false;
+    const bufReady = new Promise(res => {
+        try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC || !window.fetch) { res(); return; }
+            actx = new AC();
+            fetch(HUSS_VOICE).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => actx.decodeAudioData(b, ok, no)))
+                .then(buf => { abuf = buf; res(); }).catch(() => res());
+        } catch (e) { actx = null; res(); }
+    });
     const BEATS = HUSS_DROPS;
     const S = { lightsOff: 0, huss: 0, shake: 0, pulse: 0, pulseHue: 0, contacts: HUSS_HITS.concat(BEATS), voiceOn: false };
 
@@ -74,6 +87,8 @@ function hussIntro(done, force) {
         cancelAnimationFrame(raf);
         window.removeEventListener('resize', resize);
         if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
+        if (asrc) { try { asrc.stop(); } catch (e) { /* ignore */ } }
+        if (actx) { try { actx.close(); } catch (e) { /* ignore */ } }
         store.set(HUSS_INTRO_KEY, '1');
         box.remove();
         if (done) done();
@@ -101,6 +116,16 @@ function hussIntro(done, force) {
             box.appendChild(r); setTimeout(() => r.remove(), 3600);
         }
     }
+    // פגיעת 808: פעימת צבע, רעידה, וכל פגיעה שלישית - גשם שיפודים
+    function beat(i) {
+        S.pulse = 1; S.pulseHue = (S.pulseHue + 1) % 4; S.shake = Math.max(S.shake, 5);
+        if (i % 3 === 0) boomLite();
+        if (!S.voiceOn) sfx.boom();
+    }
+    // אחרי שהקובץ נכנס ללולאה, הפגיעות של אזור הלולאה חוזרות שוב ושוב: מפעילים את מי שנחצה בין שני פריימים
+    const LOOP_IDX = HUSS_DROPS.map((d, i) => i).filter(i => HUSS_DROPS[i] >= HUSS_LOOP[0] - 0.001);
+    let lastW = null;
+    function fireBetween(a, b) { for (const i of LOOP_IDX) if (HUSS_DROPS[i] > a && HUSS_DROPS[i] <= b) beat(i); }
     function boomLite() {                                     // גשם שיפודים קטן בתחילת כל תיבה
         for (let i = 0; i < 4; i++) {
             const r = document.createElement('span'); r.className = 'huss-rain'; r.textContent = '🍢';
@@ -126,9 +151,7 @@ function hussIntro(done, force) {
             events.push({ at: h + 0.03, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
         }
         // הביט: כל פגיעת 808 - פעימת צבע בעיר, רעידה והכדור פוגע ברצפה; כל פגיעה שלישית - גשם שיפודים
-        BEATS.forEach((at, i) => {
-            events.push({ at: at - 0.01, fn: () => { S.pulse = 1; S.pulseHue = (S.pulseHue + 1) % 4; S.shake = Math.max(S.shake, 5); if (i % 3 === 0 && at < HUSS_END) boomLite(); if (!S.voiceOn) sfx.boom(); } });
-        });
+        BEATS.forEach((at, i) => events.push({ at: at - 0.01, fn: () => beat(i) }));
         events.push({ at: HUSS_DROPS[0] + 0.25, fn: () => { capWord.textContent = 'kebab party!'; capWord.className = 'beat'; capSub.textContent = 'מסיבת קבב!'; capSub.classList.add('on'); } });
         events.push({ at: HUSS_END - 0.2, fn: () => { capWord.textContent = ''; capWord.className = ''; capSub.classList.remove('on'); } });
         for (const [at, n] of HUSS_BOOMS) events.push({ at, fn: () => { boom(n); if (!S.voiceOn) sfx.boom(); } });
@@ -139,8 +162,14 @@ function hussIntro(done, force) {
     let ei = 0;
     function frame(now) {
         if (finished) return;
-        const t = (now - t0) / 1000;
+        const t = useWA ? actx.currentTime - aStart - (actx.outputLatency || actx.baseLatency || 0) : (now - t0) / 1000;
         while (ei < events.length && events[ei].at <= t) events[ei++].fn(t);
+        if (t >= HUSS_LOOP[1]) {
+            const w = HUSS_LOOP[0] + ((t - HUSS_LOOP[0]) % (HUSS_LOOP[1] - HUSS_LOOP[0]));
+            if (lastW === null) lastW = HUSS_LOOP[0] - 0.001;
+            if (w >= lastW) fireBetween(lastW, w); else { fireBetween(lastW, HUSS_LOOP[1]); fireBetween(HUSS_LOOP[0] - 0.001, w); }
+            lastW = w; S.tb = w;                                  // זמן-הלולאה: מניע את קפיצות הכדור
+        } else S.tb = t;
         // האורות כבים על "me" ונדלקים שוב כשחוזרת המסיבה ("see every single night...")
         S.lightsOff = t < 4.97 ? Math.max(0, Math.min(1, (t - 1.8) / 0.5)) : Math.max(0, 1 - (t - 4.97) / 0.4);
         if (S.huss > 0) S.huss = Math.max(0, S.huss - 1 / 60);
@@ -153,19 +182,34 @@ function hussIntro(done, force) {
         if (started) return;
         started = true;
         if (typeof sfx !== 'undefined') { sfx.unlock(); sfx.tap(); }
+        if (actx && actx.state === 'suspended') actx.resume();            // חייב לקרות בתוך הנגיעה
         box.querySelector('.huss-gate').remove();
         buildTimeline();
-        // מתחילים את ציר הזמן ברגע שהקול באמת מתחיל להתנגן (כדי שהכתוביות והכדור יהיו מסונכרנים אליו).
-        // אם אין קול (מושתק / לא נטען) - מתחילים מיד
+        const muted = typeof sfx !== 'undefined' && sfx.isMuted();
         let go = false;
         const run = () => { if (go || finished) return; go = true; S.voiceOn = !!(voice && !voice.paused); t0 = performance.now() - (voice && !voice.paused ? voice.currentTime * 1000 : 0); raf = requestAnimationFrame(frame); };
-        if (voice && !(typeof sfx !== 'undefined' && sfx.isMuted())) {
-            voice.addEventListener('playing', run, { once: true });
-            voice.currentTime = 0;
-            const pr = voice.play();
-            if (pr && pr.catch) pr.catch(() => run());
-            setTimeout(run, 2500);                        // גיבוי: הקול נתקע בטעינה
-        } else run();
+        const plain = () => {                                             // גיבוי: נגן רגיל; בסוף הקובץ חוזרים לתחילת הלולאה
+            if (voice && !muted) {
+                voice.addEventListener('playing', run, { once: true });
+                voice.addEventListener('ended', () => { if (!finished) { voice.currentTime = HUSS_LOOP[0]; voice.play(); } });
+                voice.currentTime = 0;
+                const pr = voice.play();
+                if (pr && pr.catch) pr.catch(() => run());
+                setTimeout(run, 2500);                                   // גיבוי: הקול נתקע בטעינה
+            } else run();
+        };
+        if (muted) { run(); return; }
+        Promise.race([bufReady, new Promise(r => setTimeout(r, 2500))]).then(() => {
+            if (finished || go) return;
+            if (actx && abuf) {
+                asrc = actx.createBufferSource(); asrc.buffer = abuf;
+                asrc.loop = true; asrc.loopStart = HUSS_LOOP[0]; asrc.loopEnd = HUSS_LOOP[1];
+                asrc.connect(actx.destination);
+                aStart = actx.currentTime + 0.06; asrc.start(aStart);
+                useWA = true; go = true; S.voiceOn = true;
+                raf = requestAnimationFrame(frame);
+            } else plain();
+        });
     }
     box.querySelector('.huss-gate').onclick = begin;
     resize();
@@ -297,7 +341,7 @@ function hussDrawKid(c, cx, gy, t, S) {
     const legsH = 46, torsoH = 60, headS = 46, hipY = gy - legsH, shY = hipY - torsoH, headY = shY - headS - 2;
     const hood = '#2a4fb0', hoodDk = '#1c3a8a', skin = '#e9e8ee', pants = '#1d2747';
     const R = 13, ballTop = shY + 56, ballBot = gy - R, bx = cx + 50;
-    const by = hussBallY(t, S, ballTop, ballBot), near = (by - ballTop) / (ballBot - ballTop);
+    const by = hussBallY(S.tb != null ? S.tb : t, S, ballTop, ballBot), near = (by - ballTop) / (ballBot - ballTop);
     c.fillStyle = 'rgba(0,0,0,0.45)'; c.beginPath(); c.ellipse(cx, gy + 2, 40, 8, 0, 0, 7); c.fill();       // צל הדמות
     c.fillStyle = 'rgba(0,0,0,' + (0.18 + 0.3 * near) + ')'; c.beginPath(); c.ellipse(bx, gy + 4, 10 + 8 * near, 3 + 2 * near, 0, 0, 7); c.fill();   // צל הכדור
     // רגליים ונעליים
