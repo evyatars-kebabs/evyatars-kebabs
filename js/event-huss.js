@@ -32,7 +32,8 @@ const HUSS_SUBS = [                                  // תרגום לעברית 
 ];
 const HUSS_HITS = [2.26, 2.47, 2.66, 3.22, 3.44, 3.62];   // שש "HUSS!" - הכדור פוגע ברצפה בכל אחת
 const HUSS_BOOMS = [[9.4, 14], [11.3, 28]];              // שני ה"בום" לפני הקול העמוק: [זמן, כמה שיפודים יורדים]
-const HUSS_END = 13.4;                                    // כרטיס הכותרת (הד הריוורב ממשיך להישמע מתחתיו)
+const HUSS_BEAT0 = 12.46, HUSS_BEAT = 0.4, HUSS_BEATS = 42;   // הביט (150 BPM) נכנס מיד אחרי "parties": בעיטה כל 0.4 שנייה
+const HUSS_END = 19.0;                                    // כרטיס הכותרת - נכנס מעל הביט שממשיך לנגן
 
 function hussIntro(done, force) {
     if (!force && store.get(HUSS_INTRO_KEY) === '1') { if (done) done(); return; }
@@ -57,7 +58,8 @@ function hussIntro(done, force) {
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
     let voice = null;
     try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
-    const S = { lightsOff: 0, huss: 0, shake: 0, contacts: HUSS_HITS, voiceOn: false };
+    const BEATS = Array.from({ length: HUSS_BEATS }, (_, i) => HUSS_BEAT0 + i * HUSS_BEAT);
+    const S = { lightsOff: 0, huss: 0, shake: 0, pulse: 0, pulseHue: 0, contacts: HUSS_HITS.concat(BEATS), voiceOn: false };
 
     function resize() {
         const w = box.clientWidth || 360, h = box.clientHeight || 640, dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -98,6 +100,14 @@ function hussIntro(done, force) {
             box.appendChild(r); setTimeout(() => r.remove(), 3600);
         }
     }
+    function boomLite() {                                     // גשם שיפודים קטן בתחילת כל תיבה
+        for (let i = 0; i < 4; i++) {
+            const r = document.createElement('span'); r.className = 'huss-rain'; r.textContent = '🍢';
+            r.style.left = (Math.random() * 94) + '%'; r.style.fontSize = (1.2 + Math.random() * 1.2) + 'rem';
+            r.style.animationDuration = (1.4 + Math.random() * 1) + 's'; r.style.animationDelay = (Math.random() * 0.3) + 's';
+            box.appendChild(r); setTimeout(() => r.remove(), 3000);
+        }
+    }
     // ציר הזמן כרשימת אירועים. כשהקול לא מתנגן (מושתק / לא נטען) - הצלילים המסונתזים באים במקומו
     const events = [];
     function buildTimeline() {
@@ -114,6 +124,13 @@ function hussIntro(done, force) {
             events.push({ at: h - 0.02, fn: () => { popHuss(); if (!S.voiceOn) sfx.huss(); } });
             events.push({ at: h + 0.03, fn: () => { if (!S.voiceOn) sfx.dribble(); } });
         }
+        // הביט: כל בעיטה - פעימת צבע בעיר והכדור פוגע ברצפה; כל תיבה (4 פעימות) - גשם שיפודים
+        BEATS.forEach((at, i) => {
+            if (at > HUSS_END + 6) return;
+            events.push({ at: at - 0.01, fn: () => { S.pulse = 1; S.pulseHue = (S.pulseHue + 1) % 4; if (i % 4 === 0 && i < 16) boomLite(); if (!S.voiceOn && i < 24) sfx.dribble(); } });
+        });
+        events.push({ at: HUSS_BEAT0 + 0.3, fn: () => { capWord.textContent = 'kebab party!'; capWord.className = 'beat'; capSub.textContent = 'מסיבת קבב!'; capSub.classList.add('on'); } });
+        events.push({ at: HUSS_END - 0.2, fn: () => { capWord.textContent = ''; capWord.className = ''; capSub.classList.remove('on'); } });
         for (const [at, n] of HUSS_BOOMS) events.push({ at, fn: () => { boom(n); if (!S.voiceOn) sfx.boom(); } });
         events.push({ at: HUSS_END, fn: () => { titleEl.classList.add('show'); } });
         events.sort((a, b) => a.at - b.at);
@@ -127,6 +144,7 @@ function hussIntro(done, force) {
         // האורות כבים על "me" ונדלקים שוב כשחוזרת המסיבה ("see every single night...")
         S.lightsOff = t < 4.97 ? Math.max(0, Math.min(1, (t - 1.8) / 0.5)) : Math.max(0, 1 - (t - 4.97) / 0.4);
         if (S.huss > 0) S.huss = Math.max(0, S.huss - 1 / 60);
+        if (S.pulse > 0) S.pulse = Math.max(0, S.pulse - 3.2 / 60);
         if (S.shake > 0.1) S.shake *= 0.86; else S.shake = 0;
         hussDrawScene(c, W, H, t, S);
         raf = requestAnimationFrame(frame);
@@ -238,7 +256,13 @@ function hussDrawScene(c, W, H, t, S) {
       c.strokeStyle = '#ff7a2a'; c.lineWidth = 3; c.beginPath(); c.ellipse(hx - 40, gy - 148, 12, 3.5, 0, 0, 7); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 1;
       for (let q = -10; q <= 10; q += 5) { c.beginPath(); c.moveTo(hx - 40 + q, gy - 147); c.lineTo(hx - 40 + q * 0.5, gy - 132); c.stroke(); } }
-    hussDrawKid(c, W / 2 - 6, gy, t, S);
+    c.save(); c.translate(0, -S.pulse * 5); hussDrawKid(c, W / 2 - 6, gy, t, S); c.restore();
+    if (S.pulse > 0) {                                                       // פעימת צבע על כל בעיטה של הביט
+        const cols = ['255,60,160', '40,220,255', '255,210,60', '160,110,255'];
+        const g2 = c.createRadialGradient(W / 2, gy - 60, 10, W / 2, gy - 60, 280);
+        g2.addColorStop(0, 'rgba(' + cols[S.pulseHue] + ',' + (0.38 * S.pulse) + ')'); g2.addColorStop(1, 'rgba(' + cols[S.pulseHue] + ',0)');
+        c.fillStyle = g2; c.fillRect(-20, -20, W + 40, H + 40);
+    }
     // וינייטה
     const vg = c.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.3, W / 2, H * 0.5, Math.hypot(W, H) * 0.6);
     vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(3,2,12,0.6)');
@@ -257,7 +281,13 @@ function hussBallY(t, S, top, bot) {
     if (t >= last) { const u = (t - last) / 0.22; return bot - (bot - top) * (1 - (1 - u) * (1 - u)); } // חוזר ליד
     for (let i = 0; i < cs.length - 1; i++) {
         if (t >= cs[i] && t < cs[i + 1]) {
-            const u = (t - cs[i]) / (cs[i + 1] - cs[i]), h = Math.min(1, (cs[i + 1] - cs[i]) / 0.38);
+            const gap = cs[i + 1] - cs[i];
+            if (gap > 0.9) {                                                                                  // הפסקה ארוכה: חוזר ליד, מחכה, ונופל לפגיעה הבאה
+                if (t < cs[i] + 0.22) { const u = (t - cs[i]) / 0.22; return bot - (bot - top) * (1 - (1 - u) * (1 - u)); }
+                if (t > cs[i + 1] - 0.2) { const u = (t - (cs[i + 1] - 0.2)) / 0.2; return top + (bot - top) * u * u; }
+                return top;
+            }
+            const u = (t - cs[i]) / gap, h = Math.min(1, gap / 0.38);
             return bot - (bot - top) * h * 4 * u * (1 - u);                                              // קשת קפיצה בין שתי פגיעות
         }
     }
