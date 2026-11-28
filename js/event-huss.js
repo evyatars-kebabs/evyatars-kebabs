@@ -9,7 +9,28 @@
 const HUSS_INTRO_KEY = 'kebab_huss_intro';
 
 // ציר זמן (שניות מהרגע שמקישים "התחל")
-const HUSS_VOICE = 'audio/huss-voice.mp3';   // קול מסונתז בקריינות יבשה (espeak-ng): "In this town / everybody goes out partying / except me / I just stay and practice"
+// קריינות בקול המובנה של המכשיר (speechSynthesis): נמוך ויבש. בלי קול באנגלית - רק כתוביות וצלילים
+const HUSS_SPEECH = [
+    [0.9, 'In this town,'],
+    [2.6, 'everybody goes out partying,'],
+    [5.5, 'except me.'],
+    [10.4, 'I just stay and practice.']
+];
+function hussPickVoice() {
+    const vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+    const en = vs.filter(v => /^en[-_]/i.test(v.lang));
+    for (const n of ['Daniel', 'Google UK English Male', 'Microsoft Guy', 'Microsoft Ryan', 'Aaron', 'Alex', 'Arthur', 'Oliver', 'Fred', 'Google US English']) {
+        const v = en.find(x => x.name.includes(n)); if (v) return v;
+    }
+    return en.find(v => /male/i.test(v.name) && !/female/i.test(v.name)) || en[0] || null;
+}
+function hussSpeak(text) {
+    if (!window.speechSynthesis || (typeof sfx !== 'undefined' && sfx.isMuted())) return;
+    const v = hussPickVoice(); if (!v) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.voice = v; u.lang = v.lang; u.rate = 0.86; u.pitch = 0.6; u.volume = 1;
+    speechSynthesis.speak(u);
+}
 const HUSS_TL = {
     cap1: { at: 0.9, small: 'IN THIS TOWN…', text: 'בעיר הזאת…', dur: 1.2 },
     cap2: { at: 2.6, small: '', text: 'כולם יוצאים לאכול קבב ולחגוג', dur: 2.3 },
@@ -42,8 +63,7 @@ function hussIntro(done, force) {
     const capSmall = box.querySelector('.huss-cap small'), capText = box.querySelector('.huss-cap b');
     const pop = box.querySelector('.huss-pop'), titleEl = box.querySelector('.huss-title');
     let raf = 0, t0 = 0, started = false, finished = false, W = 360, H = 640, k = 1;
-    let voice = null;
-    try { voice = new Audio(HUSS_VOICE); voice.preload = 'auto'; } catch (e) { voice = null; }
+    if (window.speechSynthesis) speechSynthesis.getVoices();                 // מתחיל לטעון את רשימת הקולות
     const S = { lightsOff: 0, huss: 0, shake: 0, dribbling: null, cap: null };
 
     function resize() {
@@ -57,7 +77,7 @@ function hussIntro(done, force) {
         finished = true;
         cancelAnimationFrame(raf);
         window.removeEventListener('resize', resize);
-        if (voice) { try { voice.pause(); } catch (e) { /* ignore */ } }
+        if (window.speechSynthesis) speechSynthesis.cancel();
         store.set(HUSS_INTRO_KEY, '1');
         box.remove();
         if (done) done();
@@ -86,6 +106,7 @@ function hussIntro(done, force) {
     const hussEvents = [];
     function buildTimeline() {
         hussEvents.length = 0;
+        for (const [at, text] of HUSS_SPEECH) hussEvents.push({ at, fn: () => hussSpeak(text) });
         hussEvents.push({ at: HUSS_TL.cap1.at, fn: t => setCap(HUSS_TL.cap1, t) });
         hussEvents.push({ at: HUSS_TL.cap2.at, fn: t => setCap(HUSS_TL.cap2, t) });
         hussEvents.push({ at: HUSS_TL.cap3.at, fn: t => setCap(HUSS_TL.cap3, t) });
@@ -122,17 +143,10 @@ function hussIntro(done, force) {
         if (typeof sfx !== 'undefined') { sfx.unlock(); sfx.tap(); }
         box.querySelector('.huss-gate').remove();
         buildTimeline();
-        // מתחילים את ציר הזמן ברגע שהקול באמת מתחיל להתנגן (כדי שהכתוביות והכדור יהיו מסונכרנים אליו).
-        // אם אין קול (מושתק / לא נטען) - מתחילים מיד
-        let go = false;
-        const run = () => { if (go || finished) return; go = true; t0 = performance.now() - (voice && !voice.paused ? voice.currentTime * 1000 : 0); raf = requestAnimationFrame(frame); };
-        if (voice && !(typeof sfx !== 'undefined' && sfx.isMuted())) {
-            voice.addEventListener('playing', run, { once: true });
-            voice.currentTime = 0;
-            const pr = voice.play();
-            if (pr && pr.catch) pr.catch(() => run());
-            setTimeout(run, 2500);                        // גיבוי: הקול נתקע בטעינה
-        } else run();
+        // פתיחת הקול בנגיעה (iOS דורש שהדיבור הראשון יתחיל ממחווה של המשתמש)
+        if (window.speechSynthesis) { const u = new SpeechSynthesisUtterance(''); u.volume = 0; speechSynthesis.speak(u); }
+        t0 = performance.now();
+        raf = requestAnimationFrame(frame);
     }
     box.querySelector('.huss-gate').onclick = begin;
     resize();
