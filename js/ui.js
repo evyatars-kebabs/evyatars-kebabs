@@ -55,6 +55,27 @@ const sfx = (() => {
         s.start(t0); s.stop(t0 + dur + 0.05);
     }
 
+    // נשיפה: "הסס" - רעש עם מעבר מסנן מ"ה" רכה ל"ס" חדה, פתיחה מהירה וגמר עדין
+    function breath(dur, vol, delay) {
+        const c = ac(); if (!c) return;
+        if (!noiseBuf) {
+            noiseBuf = c.createBuffer(1, c.sampleRate * 0.6, c.sampleRate);
+            const d = noiseBuf.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        const t0 = c.currentTime + (delay || 0);
+        const s = c.createBufferSource(); s.buffer = noiseBuf;
+        const f = c.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = 0.8;
+        f.frequency.setValueAtTime(1500, t0);
+        f.frequency.exponentialRampToValueAtTime(3800, t0 + dur * 0.8);
+        const g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + dur * 0.18);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        s.connect(f); f.connect(g); g.connect(sfxBus);
+        s.start(t0); s.stop(t0 + dur + 0.05);
+    }
+
     // רעש מנוע שקט ומתמשך (לשליח הקבבים): שני מתנדים נמוכים, מסנן, ופעימות של מנוע
     let eng = null;
     function engineSet(level) {
@@ -94,6 +115,9 @@ const sfx = (() => {
         toggle() { muted = !muted; store.set('kebab_muted', muted ? '1' : '0'); if (muted) engineStop(); else this.tap(); return muted; },
         unlock() { if (!muted) ac(); },
         tap()   { tone(640, 0.06, 'triangle', 0.10); tone(960, 0.05, 'sine', 0.05, 0.02); },
+        huss(delay)    { breath(0.3, 0.5, delay); },                                                    // אירוע HUSS: נשיפה
+        dribble(delay) { tone(140, 0.13, 'sine', 0.55, delay, 48); noise(0.04, 0.16, 1400, 300, delay); },   // כדור שפוגע ברצפה
+        typeTick()     { tone(520, 0.03, 'triangle', 0.035); },
         pop()   { tone(420, 0.09, 'sine', 0.16, 0, 760); },
         tick()  { tone(1100, 0.04, 'square', 0.05); },
         good()  { tone(660, 0.1, 'triangle', 0.14); tone(880, 0.14, 'triangle', 0.14, 0.07); },
