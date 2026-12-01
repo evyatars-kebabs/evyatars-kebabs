@@ -351,10 +351,9 @@ function renderXpProfile() {
         if (open) c.onclick = () => { const s = xpState(); s.title = MST_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(1500); };
         tl.appendChild(c);
     }
-    {                                                          // התואר של אירוע HUSS (שלב 200 בחתול ארוך)
-        const open = typeof lcHussUnlocked === 'function' && lcHussUnlocked('title');
-        const c = xpEl('button', 'xp-pick hussmaster-title' + (st.title === HUSS_TITLE ? ' on' : '') + (open ? '' : ' locked'), open ? HUSS_TITLE : '🔒 ' + HUSS_TITLE + ' · חתול ארוך שלב 200');
-        if (open) c.onclick = () => { const s = xpState(); s.title = HUSS_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(150); };
+    if (typeof lcHussUnlocked === 'function' && lcHussUnlocked('title')) {       // התואר של אירוע HUSS (שלב 200 בחתול ארוך) - מוצג רק אחרי שנפתח
+        const c = xpEl('button', 'xp-pick hussmaster-title' + (st.title === HUSS_TITLE ? ' on' : ''), HUSS_TITLE);
+        c.onclick = () => { const s = xpState(); s.title = HUSS_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(150); };
         tl.appendChild(c);
     }
     box.appendChild(tl);
