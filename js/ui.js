@@ -267,6 +267,7 @@ const REDEEM_CODES = {
     'DOSUS505':          { skin: 'dosus' },
     'EYALSHANI1':        { skin: 'eyal_shani' },
     'EYALGOLAN1':        { skin: 'eyal_golan' },
+    'HANUKKAHPACK1':     { skins: ['eyal_shani', 'eyal_golan'] },
     'TAPUZIYUVAL':       { skin: 'tapuzi' },
     'GOLDCAPYSHVARTZ6':  { skin: 'goldcapy' },
     'DARKSIDEKEBAB57':   { skin: 'vader' },
