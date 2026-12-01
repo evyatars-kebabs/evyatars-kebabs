@@ -8,7 +8,20 @@
 const LC_KEY = 'kebab_lc';
 const LC_HIT_SRC = 'audio/huss-hit.mp3';
 const LC_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];           // למעלה, ימינה, למטה, שמאלה
-const LC_STEP_MS = 58;                                         // כמה זמן לוקח לחצות משבצת אחת
+const LC_STEP_MS = 58;                                         // מצב רגיל: כמה זמן לוקח לחצות משבצת אחת
+const LC_SLIDE_KEY = 'kebab_lc_slide';
+/* מצב החלקה (אפשרות, פעיל כברירת מחדל): הדמות מאיצה כמו על קרח ופוגעת בקיר במהירות; כבוי = תנועה במהירות קבועה */
+const lcSlideOn = () => store.get(LC_SLIDE_KEY) !== '0';
+function lcMoveProg(m) {                                       // כמה משבצות כבר נחצו (מספר שבור)
+    const n = m.cells.length, ms = (lc.t - m.t0) * 1000;
+    if (!lcSlideOn()) return Math.min(n, ms / LC_STEP_MS);
+    const T = 110 + n * 36, x = Math.min(1, ms / T);
+    return n * (x * x * (1.6 - 0.6 * x));                      // האצה קלה: מתחיל לאט ומסיים מהר
+}
+function lcToggleSlide() {
+    store.set(LC_SLIDE_KEY, lcSlideOn() ? '0' : '1'); sfx.tap(); lcSlideBtn();
+}
+function lcSlideBtn() { const b = document.getElementById('lc-slide-btn'); if (b) { b.classList.toggle('on', lcSlideOn()); b.textContent = lcSlideOn() ? '🧊 החלקה' : '👣 צעדים'; } }
 const LC_PX = 3;                                               // רזולוציית הראשים (נשמרת קבועה כדי שה-cache של hpModel לא יתפוצץ)
 let lc = null, lcRaf = 0, lcSave = null;
 
@@ -27,15 +40,35 @@ function lcPersist() { try { store.set(LC_KEY, JSON.stringify(lcSave)); } catch 
 const lcIsRewardLevel = n => n % LC_REWARD_EVERY === 0;
 
 /* מסלול תגמולים: דרגה לכל 10 שלבים. הדרגה נפתחת כשפותרים את שלב 10/20/..., ואוספים אותה מתי שרוצים (גם אחרי שהמשיכו הלאה).
-   כרגע האיסוף רק מסמן - התוכן עצמו (קוינס / סקין / מדבקה...) יתווסף כאן, ב-lcClaim */
+   הפרס בכל דרגה: סקין בלעדי של אירוע HUSS (js/skins-huss.js), מהמתון ועד "מלך ה-HUSS" בשלב 100 */
 const lcTiers = () => Array.from({ length: Math.floor(LC_LEVELS.length / LC_REWARD_EVERY) }, (_, i) => (i + 1) * LC_REWARD_EVERY);
+const lcTierSkin = n => LC_REWARD_SKINS[n / LC_REWARD_EVERY - 1];
 const lcTierReady = n => !!lcLoad().solved[n] && !lcLoad().claimed[n];
 const lcReadyCount = () => lcTiers().filter(lcTierReady).length;
 function lcClaim(n) {
     const s = lcLoad(); if (!s.solved[n] || s.claimed[n]) return false;
+    const id = lcTierSkin(n), owned = getOwnedSkins();
+    owned.add(id); saveOwnedSkins(owned);
     s.claimed[n] = 1; lcPersist();
-    sfx.win(); lcHud(); lcOpenTrack(); lcOpenLevelsRefresh();
+    sfx.buy(); if (typeof confettiBurst === 'function') confettiBurst(30);
+    showToast('🎁 קיבלתם: ' + skinById(id).name);
+    lcHud(); lcOpenTrack(); lcOpenLevelsRefresh();
     return true;
+}
+/* ללבוש סקין שנאסף - משנה גם את הדמות במשחק */
+function lcWear(n) {
+    const id = lcTierSkin(n); equipSkin(id);
+    if (lc) { lc.skin = id; lc.M = lcModel(id); }
+    lcOpenTrack();
+}
+function lcSkinIcon(id, locked) {
+    const cv = document.createElement('canvas'); cv.width = cv.height = 96; cv.className = 'lc-tier-skin' + (locked ? ' locked' : '');
+    try {
+        const M = lcModel(id), c = cv.getContext('2d'), S = 80 / 31 / HP_MS;
+        c.translate(48, 48); c.scale(S * HP_MS, S * HP_MS); c.translate(0, 47);
+        c.drawImage(M.head, M.box.x0 * M.k, M.oy + M.box.y0 * M.k, M.head.width / (LC_PX * HP_MS), M.head.height / (LC_PX * HP_MS));
+    } catch (e) { /* ignore */ }
+    return cv;
 }
 
 /* ---------- פענוח שלב ---------- */
@@ -122,7 +155,7 @@ function startLongcatGame(level) {
     const s = lcLoad();
     lcAudio();
     lcLoadLevel(level || Math.min(s.unlocked, LC_LEVELS.length));
-    lcBindInput();
+    lcBindInput(); lcSlideBtn();
     cancelAnimationFrame(lcRaf);
     lc.last = performance.now();
     lcRaf = requestAnimationFrame(lcLoop);
@@ -246,14 +279,18 @@ function lcShowWin(tier) {
 function lcOpenTrack() {
     if (!lc || lc.moving) return;
     const s = lcLoad(), box = document.getElementById('lc-track-list'); box.innerHTML = '';
+    const eq = getEquippedSkinId();
     for (const n of lcTiers()) {
-        const st = s.claimed[n] ? 'claimed' : s.solved[n] ? 'ready' : 'locked';
+        const st = s.claimed[n] ? 'claimed' : s.solved[n] ? 'ready' : 'locked', id = lcTierSkin(n);
         const row = document.createElement('div'); row.className = 'lc-tier ' + st;
-        row.innerHTML = '<span class="lc-tier-ic">' + (st === 'claimed' ? '✅' : '🎁') + '</span><span class="lc-tier-t"><b>דרגה ' + (n / LC_REWARD_EVERY) + '</b><small>' +
-            (st === 'locked' ? 'פתרו את שלב ' + n : 'שלב ' + n + ' הושלם') + '</small></span>';
+        row.appendChild(lcSkinIcon(id, st === 'locked'));
+        const t = document.createElement('span'); t.className = 'lc-tier-t';
+        t.innerHTML = '<b>' + (st === 'locked' ? 'סקין מסתורי' : skinById(id).name) + '</b><small>' + (st === 'locked' ? 'פתרו את שלב ' + n : 'דרגה ' + (n / LC_REWARD_EVERY) + ' · שלב ' + n) + '</small>';
+        row.appendChild(t);
         const b = document.createElement('button'); b.className = 'lc-claim';
-        b.textContent = st === 'claimed' ? 'נאסף' : st === 'ready' ? 'איסוף' : '🔒'; b.disabled = st !== 'ready';
-        b.onclick = () => lcClaim(n); row.appendChild(b); box.appendChild(row);
+        if (st === 'claimed') { b.textContent = eq === id ? 'לבוש ✓' : 'לבשו'; b.disabled = eq === id; b.onclick = () => lcWear(n); }
+        else { b.textContent = st === 'ready' ? 'איסוף' : '🔒'; b.disabled = st !== 'ready'; b.onclick = () => lcClaim(n); }
+        row.appendChild(b); box.appendChild(row);
     }
     document.getElementById('lc-track').classList.add('open');
     const r = box.querySelector('.ready'); if (r) r.scrollIntoView({ block: 'center' });
@@ -312,8 +349,12 @@ function lcLoop(now) {
     lcRaf = requestAnimationFrame(lcLoop);
     const dt = Math.min(0.05, (now - lc.last) / 1000); lc.last = now; lc.t += dt;
     if (lc.moving) {
-        const m = lc.moving, prog = (lc.t - m.t0) * 1000 / LC_STEP_MS;
-        if (prog >= m.cells.length) lcFinishMove();
+        const m = lc.moving;
+        if (lcMoveProg(m) >= m.cells.length - 1e-6) lcFinishMove();
+        else if (lcSlideOn()) {                               // פסי מהירות מאחורי הראש
+            const h = lcBodyPoints(), e = h[h.length - 1], d = LC_DIRS[m.d];
+            lc.parts.push({ x: e[0] - d[0] * lc.cell * 0.35 + (Math.random() - 0.5) * lc.cell * 0.5 * Math.abs(d[1]), y: e[1] - d[1] * lc.cell * 0.35 + (Math.random() - 0.5) * lc.cell * 0.5 * Math.abs(d[0]), vx: -d[0] * 30, vy: -d[1] * 30 - 20, t: 0, life: 0.25, c: '#fff' });
+        }
     }
     lc.shake = Math.max(0, lc.shake - dt * 4.2); lc.squash = Math.max(0, lc.squash - dt * 5);
     lc.floaters = lc.floaters.filter(f => (f.t += dt) < 0.8);
@@ -323,7 +364,7 @@ function lcLoop(now) {
 function lcBodyPoints() {
     const pts = lc.path.map(lcCenter);
     if (lc.moving) {
-        const m = lc.moving, prog = Math.min(m.cells.length, (lc.t - m.t0) * 1000 / LC_STEP_MS), whole = Math.floor(prog);
+        const m = lc.moving, prog = Math.min(m.cells.length, lcMoveProg(m)), whole = Math.floor(prog);
         for (let i = 0; i < whole; i++) pts.push(lcCenter(m.cells[i]));
         if (whole < m.cells.length) {
             const a = pts[pts.length - 1], b = lcCenter(m.cells[whole]), f = prog - whole;
@@ -353,7 +394,7 @@ function lcDrawBoard(c, w, h) {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#241455'); g.addColorStop(1, '#120a2c');
     c.fillStyle = g; c.fillRect(0, 0, w, h);
     const L = lc.L, cell = lc.cell, covered = new Set(lc.path);
-    if (lc.moving) lc.moving.cells.forEach((cc, i) => { if ((lc.t - lc.moving.t0) * 1000 / LC_STEP_MS >= i) covered.add(cc); });
+    if (lc.moving) lc.moving.cells.forEach((cc, i) => { if (lcMoveProg(lc.moving) >= i) covered.add(cc); });
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
         const i = y * L.W + x, px = lc.ox + x * cell, py = lc.oy + y * cell;
         if (L.wall[i]) {                                                // קיר: לבנה סגולה

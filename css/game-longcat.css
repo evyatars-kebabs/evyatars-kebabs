@@ -43,3 +43,7 @@
 .lc-tier-t small { color: #cbbdff; font-size: .75rem; }
 .lc-claim { padding: 7px 14px; border-radius: 999px; border: 0; font-weight: 800; font-size: .85rem; cursor: pointer; color: #1a1448; background: linear-gradient(180deg, #ffd24a, #ffa31a); }
 .lc-claim:disabled { background: rgba(255,255,255,.14); color: #cbbdff; cursor: default; }
+.lc-tier-skin { width: 48px; height: 48px; flex: none; border-radius: 12px; background: rgba(255,255,255,.07); }
+.lc-tier-skin.locked { filter: brightness(0) opacity(.55); }
+.lc-slide-btn { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 5px 10px; border-radius: 999px; border: 1px solid #5b3fc4; background: rgba(31,19,71,.85); color: #cbbdff; font-size: .75rem; font-weight: 700; cursor: pointer; }
+.lc-slide-btn.on { border-color: #5bd6ff; color: #bdeeff; }
