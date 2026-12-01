@@ -55,6 +55,7 @@ function safeName(name) { return isRudeName(name) ? 'שחקן' : name; }
 /* שחקנים שמוסתרים מכל הטבלאות (הטבלה הראשית, תוצאות החיפוש וטבלת החברים). ההסתרה היא רק בצד הלקוח -
    שום דבר לא נמחק ולא משתנה ב-Firebase, והרשומה נשארת שם. מוסיפים שם לרשימה כדי להסתיר שחקן נוסף. */
 const LB_HIDDEN_NAMES = ['אביתר_1'];
-const lbHiddenKey = n => String(n || '').trim().replace(/[\s_]+/g, '_').toLowerCase();
+// משווים רק אותיות וספרות (בלי רווחים, קווים תחתונים, סימני כיוון בלתי נראים או סימני ניקוד), כך ששינויים קטנים בשם לא עוקפים את ההסתרה
+const lbHiddenKey = n => String(n || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const LB_HIDDEN_KEYS = new Set(LB_HIDDEN_NAMES.map(lbHiddenKey));
 const isHiddenPlayer = name => LB_HIDDEN_KEYS.has(lbHiddenKey(name));
