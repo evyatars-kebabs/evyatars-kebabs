@@ -59,7 +59,7 @@ function safeName(name) { return isRudeName(name) ? 'שחקן' : name; }
    2. LB_HIDDEN_IDS - מזהה רשומה בטבלה: זה מה שמסתיר את החשבון מכל שאר השחקנים (מדביקים כאן את המזהה שהוצג)
    3. LB_HIDDEN_NAMES - שם תצוגה */
 const LB_HIDDEN_USERNAMES = ['אביתר_1'];
-const LB_HIDDEN_IDS = [];
+const LB_HIDDEN_IDS = ['player_8DhCxAwZzrPS9pl2bGnvmsXGhHD3'];     // אביתר_1
 const LB_HIDDEN_NAMES = ['אביתר_1'];
 // משווים רק אותיות וספרות (בלי רווחים, קווים תחתונים, סימני כיוון בלתי נראים או סימני ניקוד)
 const lbHiddenKey = n => String(n || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
