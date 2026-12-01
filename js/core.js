@@ -161,6 +161,9 @@ const firebaseConfig = {
         if (lb.rows.length > LB_LIMIT) lb.rows.length = LB_LIMIT;
     }
     // סדר יציב: ניקוד יורד, ובשוויון - מי שהגיע ראשון, ואז לפי שם. שחקנים עם אותו ניקוד חולקים מקום
+    // שחקנים מוסתרים (js/name-filter.js): לפי מזהה / שם תצוגה, וגם החשבון שמחובר כרגע במכשיר הזה אם שם המשתמש שלו ברשימה
+    const lbSelfHidden = () => isHiddenUsername(store.get(ACCOUNT_KEY)) || LB_HIDDEN_IDS.includes(playerId) || isHiddenPlayer(playerName);
+    const lbHiddenRow = r => isHiddenRow(r) || (r.id === playerId && lbSelfHidden());
     function lbSortRows(rows) {
         rows.sort((a, b) => b.score - a.score || a.ts - b.ts || a.name.localeCompare(b.name));
         rows.forEach((r, i) => { r.rank = (i > 0 && rows[i - 1].score === r.score) ? rows[i - 1].rank : i + 1; });
@@ -461,7 +464,7 @@ const firebaseConfig = {
                     const found = [];
                     snap.forEach(doc => {
                         const d = doc.data();
-                        if (typeof d.score !== 'number' || shownIds.has(doc.id) || isRudeName(d.name) || isHiddenPlayer(d.name)) return;
+                        if (typeof d.score !== 'number' || shownIds.has(doc.id) || isRudeName(d.name) || lbHiddenRow({ id: doc.id, name: d.name })) return;
                         found.push({ id: doc.id, name: String(d.name || 'אורח').slice(0, 20), score: d.score,
                                      skin: typeof d.skin === 'string' ? d.skin.slice(0, 40) : 'classic', coins: typeof d.coins === 'number' ? d.coins : null,
                                      team: d.team === 'a' || d.team === 'b' ? d.team : null,
@@ -490,14 +493,14 @@ const firebaseConfig = {
 
         const render = rows => {
             // שחקנים מוסתרים (js/name-filter.js) לא מוצגים - גם שורה שנוספה מקומית לשמירה במטמון אחרי שיא חדש
-            if (rows.some(r => isHiddenPlayer(r.name))) { rows = rows.filter(r => !isHiddenPlayer(r.name)); lbSortRows(rows); }
+            if (rows.some(lbHiddenRow)) { rows = rows.filter(r => !lbHiddenRow(r)); lbSortRows(rows); }
             container.innerHTML = '';
             const frag = document.createDocumentFragment();
             const q = lbSearchQuery();
 
             const myIdx = rows.findIndex(r => r.id === playerId);
             const myBest = parseInt(store.get(LB_LOCAL_KEY[collectionName])) || 0;
-            if (!q.norm && !isHiddenPlayer(playerName) && (myIdx >= 0 || myBest > 0)) {
+            if (!q.norm && !lbSelfHidden() && (myIdx >= 0 || myBest > 0)) {
                 const me = document.createElement('li');
                 me.className = 'lb-me';
                 const a = document.createElement('span');
@@ -559,7 +562,7 @@ const firebaseConfig = {
                 const rows = [];
                 snapshot.forEach(doc => {
                     const d = doc.data();
-                    if (typeof d.score !== 'number' || isHiddenPlayer(d.name)) return;
+                    if (typeof d.score !== 'number' || lbHiddenRow({ id: doc.id, name: d.name })) return;
                     const ts = d.timestamp && typeof d.timestamp.toMillis === 'function' ? d.timestamp.toMillis() : Infinity;
                     rows.push({ id: doc.id, name: String(d.name || 'אורח').slice(0, 20), score: d.score, ts,
                                 skin: typeof d.skin === 'string' ? d.skin.slice(0, 40) : 'classic',
@@ -879,6 +882,11 @@ const firebaseConfig = {
             const sync = add('div', 'account-sync'); sync.id = 'account-sync';
             setSyncState(syncState);
             add('div', 'account-text', 'המטבעות, הסקינים והשיאים שלך נשמרים בחשבון. אפשר להתחבר איתו מכל מכשיר.');
+            if (isHiddenUsername(store.get(ACCOUNT_KEY))) {         // החשבון הזה מוסתר מהטבלאות: מציגים את מזהה הטבלאות (להוספה ל-LB_HIDDEN_IDS)
+                const idb = add('button', 'btn secondary', 'מזהה טבלאות (לחצו להעתקה): ' + playerId);
+                idb.style.cssText = 'font-size:.7rem;word-break:break-all;direction:ltr;';
+                idb.onclick = () => { try { navigator.clipboard.writeText(playerId); } catch (e) { /* ignore */ } showToast('המזהה הועתק'); };
+            }
             const out = add('button', 'btn secondary', 'התנתקות');
             out.onclick = accountLogout;
             return;

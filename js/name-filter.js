@@ -53,9 +53,19 @@ function isRudeName(name) {
 function safeName(name) { return isRudeName(name) ? 'שחקן' : name; }
 
 /* שחקנים שמוסתרים מכל הטבלאות (הטבלה הראשית, תוצאות החיפוש וטבלת החברים). ההסתרה היא רק בצד הלקוח -
-   שום דבר לא נמחק ולא משתנה ב-Firebase, והרשומה נשארת שם. מוסיפים שם לרשימה כדי להסתיר שחקן נוסף. */
+   שום דבר לא נמחק ולא משתנה ב-Firebase, והרשומה נשארת שם.
+   בטבלה לא נשמר שם המשתמש (ההתחברות) אלא רק שם התצוגה, שאפשר לשנות, ומזהה הרשומה. לכן מסתירים ב-3 דרכים:
+   1. LB_HIDDEN_USERNAMES - שם משתמש. מסתיר את החשבון הזה במכשיר שלו, ומציג שם (בחשבון) את מזהה הטבלאות שלו
+   2. LB_HIDDEN_IDS - מזהה רשומה בטבלה: זה מה שמסתיר את החשבון מכל שאר השחקנים (מדביקים כאן את המזהה שהוצג)
+   3. LB_HIDDEN_NAMES - שם תצוגה */
+const LB_HIDDEN_USERNAMES = ['אביתר_1'];
+const LB_HIDDEN_IDS = [];
 const LB_HIDDEN_NAMES = ['אביתר_1'];
-// משווים רק אותיות וספרות (בלי רווחים, קווים תחתונים, סימני כיוון בלתי נראים או סימני ניקוד), כך ששינויים קטנים בשם לא עוקפים את ההסתרה
+// משווים רק אותיות וספרות (בלי רווחים, קווים תחתונים, סימני כיוון בלתי נראים או סימני ניקוד)
 const lbHiddenKey = n => String(n || '').normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
 const LB_HIDDEN_KEYS = new Set(LB_HIDDEN_NAMES.map(lbHiddenKey));
+const LB_HIDDEN_USER_KEYS = new Set(LB_HIDDEN_USERNAMES.map(lbHiddenKey));
 const isHiddenPlayer = name => LB_HIDDEN_KEYS.has(lbHiddenKey(name));
+const isHiddenUsername = u => LB_HIDDEN_USER_KEYS.has(lbHiddenKey(u));
+// שורה בטבלה: לפי המזהה או לפי שם התצוגה
+const isHiddenRow = r => !!r && (LB_HIDDEN_IDS.includes(r.id) || isHiddenPlayer(r.name));
