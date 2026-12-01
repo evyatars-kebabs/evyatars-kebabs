@@ -8,45 +8,81 @@ function skGoldChain(c) {                                  // שרשרת זהב 
         c.strokeStyle = col; c.lineWidth = lw; c.beginPath(); c.moveTo(-26, 70); c.quadraticCurveTo(0, 112, 26, 70); c.stroke();
     }
 }
-/* השיער של שני: גל אפור גבוה ופרוע שמוברש אחורה ולמעלה, עם קווצות בהירות וכהות ובלוריות שבורחות לצדדים */
-function skShaniHair(c, sk, st) {
-    const cx = 0, cy = -42, rnd = n => { const x = Math.sin(n * 91.7 + 13.3) * 43758.5453; return x - Math.floor(x); };
-    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
-    // מסה: ענן גלי ורך - בליטות עגולות לאורך הקו החיצוני (בלי קוצים)
-    const outer = [], N = 18;
-    for (let i = 0; i <= N; i++) {
-        const a = Math.PI * (1.06 - 1.12 * i / N);
-        const r = 106 + 36 * Math.sin(Math.PI * i / N) + (rnd(i) - 0.5) * 11;
-        outer.push([cx + Math.cos(a) * r, cy - Math.sin(a) * r * 1.02, a, r]);
+/* אייל שני - הפרטים שמזהים אותו: שיער אפור-כסוף גבוה, גלי ופרוע (עננים של בלוריות עם קווצות שבורחות החוצה),
+   גבות עבות כהות, זקן לבן-אפור קצר עם שפם, קמטי מצח */
+function skShaniFace(c, sk, st) {
+    const rnd = n => { const x = Math.sin(n * 91.7 + 13.3) * 43758.5453; return x - Math.floor(x); };
+    c.save(); c.lineCap = 'round';
+    // קמטי מצח עדינים
+    c.strokeStyle = 'rgba(110,70,50,.32)'; c.lineWidth = 1.6;
+    for (const [y, w] of [[-86, 38], [-78, 30]]) { c.beginPath(); c.moveTo(-w, y + 3); c.quadraticCurveTo(0, y - 4, w, y + 3); c.stroke(); }
+    // זקן קצר: אלפי נקודות לבנות-אפורות על הלסת והסנטר, ושפם
+    c.save(); c.beginPath(); c.ellipse(0, -34, 87, 93, 0, 0, 7); c.clip();
+    for (let i = 0; i < 700; i++) {
+        const x = (rnd(i) - 0.5) * 176, y = -30 + rnd(i + 500) * 118;
+        const inMouth = Math.pow(x / 40, 2) + Math.pow((y + 2) / 15, 2) < 1, inNose = Math.pow(x / 16, 2) + Math.pow((y + 30) / 12, 2) < 1;
+        const jaw = y > 6 || (Math.abs(x) > 52 && y > -16), must = y > -24 && y < -9 && Math.abs(x) < 46 && Math.abs(x) > 3;
+        if (inMouth || inNose || !(jaw || must)) continue;
+        c.fillStyle = rnd(i + 90) > 0.4 ? 'rgba(236,236,240,.8)' : 'rgba(110,112,118,.55)';
+        c.beginPath(); c.arc(x, y, 0.6 + rnd(i + 7) * 0.8, 0, 7); c.fill();
     }
-    c.beginPath(); c.moveTo(-93, -44);
-    outer.forEach((q, i) => {
-        const p = i ? outer[i - 1] : [-93, -44, q[2], q[3]], ma = (p[2] + q[2]) / 2, mr = (p[3] + q[3]) / 2 + 13;
-        c.quadraticCurveTo(cx + Math.cos(ma) * mr, cy - Math.sin(ma) * mr * 1.02, q[0], q[1]);
-    });
-    c.quadraticCurveTo(100, -44, 91, -44);
-    // קו השיער מעל המצח: לא אחיד, קצת "פיק"
-    c.bezierCurveTo(78, -86, 52, -104, 28, -98); c.bezierCurveTo(16, -96, 6, -90, 0, -96);
-    c.bezierCurveTo(-14, -104, -48, -100, -70, -90); c.bezierCurveTo(-84, -80, -90, -62, -92, -44);
-    c.closePath();
-    const g = c.createLinearGradient(0, -190, 0, -50); g.addColorStop(0, '#c4c6cb'); g.addColorStop(0.55, '#a1a3a8'); g.addColorStop(1, '#7d7f85');
-    c.fillStyle = g; c.fill(); c.strokeStyle = SK_OUT; c.lineWidth = 3; c.stroke();
-    // קווצות: גלים רכים שמוברשים מהמצח אחורה ולמעלה
-    c.save(); c.clip();
-    for (let i = 0; i < 26; i++) {
-        const sx = -76 + rnd(i + 40) * 152, sy = -94 + rnd(i + 70) * 14, len = 46 + rnd(i + 5) * 50, dir = sx / 90 * 0.5;
-        c.strokeStyle = i % 3 === 0 ? 'rgba(80,82,88,.38)' : 'rgba(232,234,238,.5)'; c.lineWidth = 3 + rnd(i + 9) * 3;
-        c.beginPath(); c.moveTo(sx, sy);
-        c.bezierCurveTo(sx + dir * 20 - 14, sy - len * 0.35, sx + dir * len + 14, sy - len * 0.7, sx + dir * len * 1.3, sy - len); c.stroke();
-    }
+    c.fillStyle = 'rgba(200,200,206,.22)';                                                           // גוון אפור עדין מתחת לנקודות
+    c.beginPath(); c.ellipse(0, 46, 70, 40, 0, 0, 7); c.fill();
+    c.fillStyle = 'rgba(228,228,233,.5)';                                                            // שפם
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 3, -22); c.quadraticCurveTo(sd * 26, -26, sd * 42, -14); c.quadraticCurveTo(sd * 24, -16, sd * 3, -13); c.closePath(); c.fill(); }
     c.restore();
-    // פאות אפורות קצרות מעל האוזניים
-    for (const sd of [-1, 1]) { c.fillStyle = '#9fa1a6'; c.beginPath(); c.moveTo(sd * 84, -60); c.quadraticCurveTo(sd * 96, -36, sd * 86, -8); c.lineTo(sd * 78, -10); c.quadraticCurveTo(sd * 84, -36, sd * 76, -60); c.closePath(); c.fill(); c.strokeStyle = SK_OUT; c.lineWidth = 2; c.stroke(); }
+    // גבות עבות כהות מעל המשקפיים
+    c.strokeStyle = '#46474c'; c.lineWidth = 6.5;
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 18, -74); c.quadraticCurveTo(sd * 38, -83, sd * 58, -73); c.stroke(); }
     c.restore();
 }
+function skShaniHair(c, sk, st) {
+    const rnd = n => { const x = Math.sin(n * 53.1 + 7.7) * 43758.5453; return x - Math.floor(x); };
+    c.save(); c.lineJoin = 'round'; c.lineCap = 'round';
+    // אזור "מעל קו השיער" - קו לא אחיד על המצח
+    const above = new Path2D();
+    above.moveTo(-400, -400); above.lineTo(400, -400); above.lineTo(400, 60); above.lineTo(94, 60); above.lineTo(94, -44);
+    above.bezierCurveTo(84, -84, 56, -100, 30, -96); above.bezierCurveTo(18, -94, 8, -86, -2, -92);
+    above.bezierCurveTo(-18, -102, -52, -98, -72, -90); above.bezierCurveTo(-86, -78, -92, -60, -94, -44); above.lineTo(-94, 60); above.lineTo(-400, 60); above.closePath();
+    // הבלוריות: ענן של כתמים בקשת מעל הראש, בשתי שורות, לא סימטרי
+    const blobs = [];
+    for (let i = 0; i < 17; i++) {                                                // שורה חיצונית
+        const a = Math.PI * (1.0 - 1.0 * i / 16), r = 92 + rnd(i) * 26 + 14 * Math.sin(Math.PI * i / 16);
+        blobs.push([Math.cos(a) * r, -66 - Math.sin(a) * r * 0.9, 20 + rnd(i + 30) * 15]);
+    }
+    for (let i = 0; i < 12; i++) { const a = Math.PI * (1.0 - 1.0 * i / 11); const r = 66 + rnd(i + 60) * 18; blobs.push([Math.cos(a) * r, -68 - Math.sin(a) * r * 0.95, 26 + rnd(i + 80) * 10]); }
+    [[-30, -158, 26], [22, -166, 28], [64, -150, 24], [-70, -142, 24]].forEach(b => blobs.push(b));      // בלוריות גבוהות שנערמות למעלה
+    const mass = new Path2D(); blobs.forEach(([x, y, r]) => { mass.moveTo(x + r, y); mass.arc(x, y, r, 0, 7); });
+    c.save(); c.clip(above);
+    c.strokeStyle = SK_OUT; c.lineWidth = 7; c.stroke(mass);                                     // קו מתאר חיצוני בלבד (הפנים נצבע אחר כך)
+    const g = c.createLinearGradient(0, -190, 0, -60); g.addColorStop(0, '#e2e3e7'); g.addColorStop(0.5, '#b4b6bb'); g.addColorStop(1, '#7c7e84');
+    c.fillStyle = g; c.fill(mass);
+    c.clip(mass);
+    // קווצות גליות: כהות (עומק) ובהירות (ברק), מתעקלות מהשורש למעלה ולצדדים
+    for (let i = 0; i < 46; i++) {
+        const sx = -86 + rnd(i + 120) * 172, sy = -96 + rnd(i + 160) * 30, L = 36 + rnd(i + 5) * 60, d = (sx / 90) * 0.7 + (rnd(i + 11) - 0.5) * 0.6;
+        c.strokeStyle = i % 3 === 0 ? 'rgba(70,72,78,.42)' : (i % 3 === 1 ? 'rgba(245,246,250,.55)' : 'rgba(150,152,158,.5)'); c.lineWidth = 2.2 + rnd(i + 9) * 3;
+        c.beginPath(); c.moveTo(sx, sy);
+        c.bezierCurveTo(sx + d * 16 - 16, sy - L * 0.3, sx + d * L + 16, sy - L * 0.7, sx + d * L * 1.4, sy - L); c.stroke();
+    }
+    c.restore();
+    // קו שיער רך על המצח
+    c.strokeStyle = 'rgba(70,72,78,.6)'; c.lineWidth = 2.2;
+    c.beginPath(); c.moveTo(94, -44); c.bezierCurveTo(84, -84, 56, -100, 30, -96); c.bezierCurveTo(18, -94, 8, -86, -2, -92); c.bezierCurveTo(-18, -102, -52, -98, -72, -90); c.bezierCurveTo(-86, -78, -92, -60, -94, -44); c.stroke();
+    // בלוריות שבורחות החוצה
+    c.strokeStyle = '#c9cace'; 
+    [[-60, -150, -86, -176], [-18, -170, -26, -200], [30, -172, 52, -198], [74, -148, 104, -166], [-96, -112, -126, -122], [98, -100, 126, -104], [8, -178, 6, -206]].forEach(([x, y, ex, ey], i) => {
+        c.lineWidth = 5; c.strokeStyle = SK_OUT; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ex) / 2 + 10, (y + ey) / 2 - 8, ex, ey); c.stroke();
+        c.lineWidth = 3; c.strokeStyle = i % 2 ? '#d6d7db' : '#b9bbc0'; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo((x + ex) / 2 + 10, (y + ey) / 2 - 8, ex, ey); c.stroke();
+    });
+    // פאות
+    for (const sd of [-1, 1]) { c.fillStyle = '#a7a9ae'; c.beginPath(); c.moveTo(sd * 85, -62); c.quadraticCurveTo(sd * 98, -36, sd * 88, -6); c.lineTo(sd * 79, -8); c.quadraticCurveTo(sd * 85, -36, sd * 77, -62); c.closePath(); c.fill(); c.strokeStyle = SK_OUT; c.lineWidth = 2; c.stroke(); }
+    c.restore();
+}
+function skShaniExtra(c, sk, st) { skShaniFace(c, sk, st); skShaniHair(c, sk, st); }
 SV_SKINS.push(
-    { id: 'eyal_shani', name: 'אייל שני', rarity: 6, tone: '#e0b898', hair: { style: 'bald' }, brow: '#85868b', extra: skShaniHair,
-      beard: { style: 'stubble', color: '#8e8f94' }, glasses: { type: 'bold', color: '#15110d' }, lips: '#b86f5f',
+    { id: 'eyal_shani', name: 'אייל שני', rarity: 6, tone: '#dcb596', hair: { style: 'bald' }, brow: '#4a4b50', extra: skShaniExtra,
+      glasses: { type: 'bold', color: '#2a1a10' }, lips: '#b86f5f',
       outfit: { base: '#7f9db0', pattern: 'stripes', trim: '#7a1226', collar: 'crew' } },
     { id: 'eyal_golan', name: 'אייל גולן', rarity: 6, tone: '#c8935f', hair: { style: 'bald' }, brow: '#4a3220', lips: '#a8604a',
       beard: { style: 'stubble', color: '#6a6762' }, outfit: { base: '#14213d', pattern: 'vest', under: '#f4f4f7', collar: 'v' }, extra: skGoldChain }
