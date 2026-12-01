@@ -40,24 +40,30 @@ function lcPersist() { try { store.set(LC_KEY, JSON.stringify(lcSave)); } catch 
 const lcIsRewardLevel = n => n % LC_REWARD_EVERY === 0;
 
 /* מסלול תגמולים: דרגה לכל 10 שלבים. הדרגה נפתחת כשפותרים את שלב 10/20/..., ואוספים אותה מתי שרוצים (גם אחרי שהמשיכו הלאה).
-   הפרס בכל דרגה: סקין בלעדי של אירוע HUSS (js/skins-huss.js), מהמתון ועד "מלך ה-HUSS" בשלב 100 */
+   קוינס ו-XP לסירוגין, "כלב HUSS" (yuvaldog) בשלב 50, ו"ילד HUSS" (js/skins-huss.js) בשלב 100 */
+const LC_TIER_REWARDS = [
+    { coins: 50 }, { xp: 60 }, { coins: 90 }, { xp: 100 }, { skin: 'yuvaldog' },
+    { coins: 160 }, { xp: 180 }, { coins: 260 }, { xp: 300 }, { skin: 'huss_kid' }
+];
 const lcTiers = () => Array.from({ length: Math.floor(LC_LEVELS.length / LC_REWARD_EVERY) }, (_, i) => (i + 1) * LC_REWARD_EVERY);
-const lcTierSkin = n => LC_REWARD_SKINS[n / LC_REWARD_EVERY - 1];
+const lcTierReward = n => LC_TIER_REWARDS[n / LC_REWARD_EVERY - 1];
 const lcTierReady = n => !!lcLoad().solved[n] && !lcLoad().claimed[n];
 const lcReadyCount = () => lcTiers().filter(lcTierReady).length;
 function lcClaim(n) {
     const s = lcLoad(); if (!s.solved[n] || s.claimed[n]) return false;
-    const id = lcTierSkin(n), owned = getOwnedSkins();
-    owned.add(id); saveOwnedSkins(owned);
+    const r = lcTierReward(n); let msg;
+    if (r.coins) { addCoins(r.coins); msg = '+' + r.coins + ' 🪙'; if (typeof renderCoinBadges === 'function') renderCoinBadges(); }
+    else if (r.xp) { xpAdd(r.xp); msg = '+' + r.xp + ' XP ⭐'; }
+    else { const owned = getOwnedSkins(); owned.add(r.skin); saveOwnedSkins(owned); msg = skinById(r.skin).name; }
     s.claimed[n] = 1; lcPersist();
-    sfx.buy(); if (typeof confettiBurst === 'function') confettiBurst(30);
-    showToast('🎁 קיבלתם: ' + skinById(id).name);
+    sfx.buy(); if (typeof confettiBurst === 'function') confettiBurst(r.skin ? 40 : 22);
+    showToast('🎁 קיבלתם: ' + msg);
     lcHud(); lcOpenTrack(); lcOpenLevelsRefresh();
     return true;
 }
 /* ללבוש סקין שנאסף - משנה גם את הדמות במשחק */
 function lcWear(n) {
-    const id = lcTierSkin(n); equipSkin(id);
+    const id = lcTierReward(n).skin; equipSkin(id);
     if (lc) { lc.skin = id; lc.M = lcModel(id); }
     lcOpenTrack();
 }
@@ -281,19 +287,23 @@ function lcOpenTrack() {
     const s = lcLoad(), box = document.getElementById('lc-track-list'); box.innerHTML = '';
     const eq = getEquippedSkinId();
     for (const n of lcTiers()) {
-        const st = s.claimed[n] ? 'claimed' : s.solved[n] ? 'ready' : 'locked', id = lcTierSkin(n);
-        const row = document.createElement('div'); row.className = 'lc-tier ' + st;
-        row.appendChild(lcSkinIcon(id, st === 'locked'));
+        const st = s.claimed[n] ? 'claimed' : s.solved[n] ? 'ready' : 'locked', r = lcTierReward(n);
+        const row = document.createElement('div'); row.className = 'lc-tier ' + st + (r.skin ? ' skin' : '');
+        let ic, title;
+        if (r.skin) { ic = lcSkinIcon(r.skin, st === 'locked'); title = st === 'locked' ? 'סקין מסתורי' : skinById(r.skin).name; }
+        else { ic = document.createElement('span'); ic.className = 'lc-tier-ic'; ic.textContent = r.coins ? '🪙' : '⭐'; title = r.coins ? r.coins + ' קוינס' : r.xp + ' XP'; }
+        row.appendChild(ic);
         const t = document.createElement('span'); t.className = 'lc-tier-t';
-        t.innerHTML = '<b>' + (st === 'locked' ? 'סקין מסתורי' : skinById(id).name) + '</b><small>' + (st === 'locked' ? 'פתרו את שלב ' + n : 'דרגה ' + (n / LC_REWARD_EVERY) + ' · שלב ' + n) + '</small>';
+        t.innerHTML = '<b>' + title + '</b><small>' + (st === 'locked' ? 'פתרו את שלב ' + n : 'דרגה ' + (n / LC_REWARD_EVERY) + ' · שלב ' + n) + '</small>';
         row.appendChild(t);
         const b = document.createElement('button'); b.className = 'lc-claim';
-        if (st === 'claimed') { b.textContent = eq === id ? 'לבוש ✓' : 'לבשו'; b.disabled = eq === id; b.onclick = () => lcWear(n); }
+        if (st === 'claimed' && r.skin) { b.textContent = eq === r.skin ? 'לבוש ✓' : 'לבשו'; b.disabled = eq === r.skin; b.onclick = () => lcWear(n); }
+        else if (st === 'claimed') { b.textContent = 'נאסף'; b.disabled = true; }
         else { b.textContent = st === 'ready' ? 'איסוף' : '🔒'; b.disabled = st !== 'ready'; b.onclick = () => lcClaim(n); }
         row.appendChild(b); box.appendChild(row);
     }
     document.getElementById('lc-track').classList.add('open');
-    const r = box.querySelector('.ready'); if (r) r.scrollIntoView({ block: 'center' });
+    const rdy = box.querySelector('.ready'); if (rdy) rdy.scrollIntoView({ block: 'center' });
 }
 function lcCloseTrack() { document.getElementById('lc-track').classList.remove('open'); }
 function lcOpenLevelsRefresh() { if (document.getElementById('lc-levels').classList.contains('open')) lcOpenLevels(); }

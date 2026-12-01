@@ -262,7 +262,7 @@ const SV_SKINS = [
     { id: 'dosus', name: 'דוסוס', rarity: 6, tone: '#f0c08f', hair: { style: 'short', color: '#1a1410' },
       beard: { style: 'long', color: '#1a1410' }, glasses: { type: 'round', color: '#15151a' },
       aura: { color: '#9fc4ff', alpha: 0.25 }, drawBack: skDosusBack, drawFront: skDosusFront },
-    { id: 'yuvaldog', name: 'הכלב של יובל', rarity: 6, tone: '#f6f1e8', brow: '#4a2814', lips: '#3a1e14', eyes: { iris: '#5a3216' },
+    { id: 'yuvaldog', name: 'כלב HUSS', rarity: 6, tone: '#f6f1e8', brow: '#4a2814', lips: '#3a1e14', eyes: { iris: '#5a3216' },
       outfit: { base: '#c9b3f2', collar: 'crew' }, aura: { color: '#d9c4ff', alpha: 0.3 }, drawBack: skDogBack },
     { id: 'tapuzi', name: 'תפוזי', rarity: 6, brow: '#8a3a00', lips: '#a8400a', eyes: { iris: '#3a2410' },
       aura: { color: '#ffb347', alpha: 0.35 }, drawBack: skOrangeBack },
@@ -454,7 +454,7 @@ const CHEDDAR_VARIANTS = {
     dosus: { name: 'דוסוס צ\'דר', pal: DOSUS_CHEDDAR, tone: '#ffcf5a', lips: '#d98a14',
              hair: { style: 'short', color: '#b8700c' }, beard: { style: 'long', color: '#e8961c' },
              glasses: { type: 'round', color: '#7a3e02' }, aura: { color: '#ffd23d', alpha: 0.3 } },
-    yuvaldog: { name: 'הכלב של יובל צ\'דר', pal: DOG_CHEDDAR, tone: '#ffd877', brow: '#8a4a04', lips: '#7a3e02',
+    yuvaldog: { name: 'כלב HUSS צ\'דר', pal: DOG_CHEDDAR, tone: '#ffd877', brow: '#8a4a04', lips: '#7a3e02',
                 eyes: { iris: '#7a3e02' }, outfit: { base: '#e8961c', collar: 'crew' }, aura: { color: '#ffc83d', alpha: 0.35 } }
 };
 // האווטארית - גרסה נשית של האווטאר (קונים פעם אחת ומקבלים את שתיהן)

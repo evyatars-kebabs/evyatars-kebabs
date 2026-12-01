@@ -265,7 +265,6 @@ const REDEEM_CODES = {
     'ITAMARTHEAGADI455': { skin: 'banana' },
     'SHRAGONT888':       { skin: 'lizard' },
     'DOSUS505':          { skin: 'dosus' },
-    'SPRINGYDADOG3':     { skin: 'yuvaldog' },
     'TAPUZIYUVAL':       { skin: 'tapuzi' },
     'GOLDCAPYSHVARTZ6':  { skin: 'goldcapy' },
     'DARKSIDEKEBAB57':   { skin: 'vader' },

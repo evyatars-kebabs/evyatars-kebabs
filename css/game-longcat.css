@@ -47,3 +47,5 @@
 .lc-tier-skin.locked { filter: brightness(0) opacity(.55); }
 .lc-slide-btn { position: absolute; top: 8px; left: 8px; z-index: 3; padding: 5px 10px; border-radius: 999px; border: 1px solid #5b3fc4; background: rgba(31,19,71,.85); color: #cbbdff; font-size: .75rem; font-weight: 700; cursor: pointer; }
 .lc-slide-btn.on { border-color: #5bd6ff; color: #bdeeff; }
+.lc-tier-ic { width: 48px; text-align: center; flex: none; }
+.lc-tier.skin { border-color: #ffd24a; }
