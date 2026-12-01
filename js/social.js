@@ -359,7 +359,7 @@ function renderFriendsBoard(type) {
     Promise.all(list.map(f => frDoc(col, f.id).then(d => ({ f, d })))).then(res => {
         if (lbFriendsType !== type || !lbFriendsMode) return;
         let offline = 0, renamed = false;
-        const rows = res.map(({ f, d }) => {
+        const rows0 = res.map(({ f, d }) => {
             if (d === undefined) offline++;
             const name = d && typeof d.name === 'string' ? socName(d.name) : f.name;
             if (name !== f.name) { f.name = name; renamed = true; }
@@ -367,10 +367,11 @@ function renderFriendsBoard(type) {
                      lvl: d && Number.isInteger(d.lvl) ? d.lvl : null, title: d && xpTitleOk(d.title) ? d.title : null,
                      frame: d && xpFrameOk(d.frame) ? d.frame : '', mst: d && typeof mstNorm === 'function' ? mstNorm(d.mst) : null };
         });
+        const rows = rows0.filter(r => !isHiddenPlayer(r.name));        // שחקנים מוסתרים (js/name-filter.js)
         if (renamed) store.set(FR_KEY, JSON.stringify(list));
         const me = Object.assign({ id: playerId, name: playerName, score: myBest, skin: currentSkinId(), me: true },
                                  typeof xpPublic === 'function' ? xpPublic() : {}, { mst: typeof mstPublic === 'function' ? mstPublic() : null });
-        rows.push(me);
+        if (!isHiddenPlayer(me.name)) rows.push(me);
         rows.sort((a, b) => b.score - a.score);
         ul.innerHTML = '';
         if (offline === list.length) ul.appendChild(xpEl('li', 'fr-empty', 'אין חיבור לשרת כרגע - נסו שוב בעוד רגע'));

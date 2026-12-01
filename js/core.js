@@ -461,7 +461,7 @@ const firebaseConfig = {
                     const found = [];
                     snap.forEach(doc => {
                         const d = doc.data();
-                        if (typeof d.score !== 'number' || shownIds.has(doc.id) || isRudeName(d.name)) return;
+                        if (typeof d.score !== 'number' || shownIds.has(doc.id) || isRudeName(d.name) || isHiddenPlayer(d.name)) return;
                         found.push({ id: doc.id, name: String(d.name || 'אורח').slice(0, 20), score: d.score,
                                      skin: typeof d.skin === 'string' ? d.skin.slice(0, 40) : 'classic', coins: typeof d.coins === 'number' ? d.coins : null,
                                      team: d.team === 'a' || d.team === 'b' ? d.team : null,
@@ -557,7 +557,7 @@ const firebaseConfig = {
                 const rows = [];
                 snapshot.forEach(doc => {
                     const d = doc.data();
-                    if (typeof d.score !== 'number') return;
+                    if (typeof d.score !== 'number' || isHiddenPlayer(d.name)) return;
                     const ts = d.timestamp && typeof d.timestamp.toMillis === 'function' ? d.timestamp.toMillis() : Infinity;
                     rows.push({ id: doc.id, name: String(d.name || 'אורח').slice(0, 20), score: d.score, ts,
                                 skin: typeof d.skin === 'string' ? d.skin.slice(0, 40) : 'classic',
