@@ -427,8 +427,40 @@ function lcDraw() {
     for (const p of lc.parts) { c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = p.c; c.fillRect(p.x - 2, p.y - 2, 4, 4); }
     c.globalAlpha = 1;
 }
+/* רקע בנושא האירוע: לילה בעיר מהסרטון - שמיים כחולים-סגולים, כוכבים, ירח, גבעות ובתים עם אורות מסיבה */
+function lcDrawBg(c, w, h, t) {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#070b24'); g.addColorStop(0.6, '#1c1450'); g.addColorStop(1, '#3a1a5e');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const hh = n => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+    for (let i = 0; i < 46; i++) {                                      // כוכבים מהבהבים
+        c.globalAlpha = 0.25 + 0.6 * (0.5 + 0.5 * Math.sin(t * 2 + i * 2.3)) * hh(i + 9);
+        c.fillStyle = '#fff'; c.fillRect(hh(i) * w, hh(i + 300) * h * 0.7, 1.6, 1.6);
+    }
+    c.globalAlpha = 1;
+    c.fillStyle = '#fff6d0'; c.beginPath(); c.arc(w * 0.84, h * 0.09, Math.min(w, h) * 0.05, 0, 7); c.fill();   // ירח
+    c.fillStyle = 'rgba(255,246,208,.12)'; c.beginPath(); c.arc(w * 0.84, h * 0.09, Math.min(w, h) * 0.1, 0, 7); c.fill();
+    c.fillStyle = '#0a0a22'; c.beginPath(); c.moveTo(0, h);                                            // גבעות
+    for (let x = 0; x <= w; x += 8) c.lineTo(x, h * 0.9 - Math.sin(x / w * 3.1 + 0.6) * h * 0.035 - Math.sin(x / w * 7) * h * 0.01);
+    c.lineTo(w, h); c.closePath(); c.fill();
+    const hs = [[0.04, 0.07, 0.05], [0.17, 0.09, 0.06], [0.33, 0.065, 0.045], [0.55, 0.1, 0.065], [0.74, 0.075, 0.05], [0.88, 0.09, 0.055]];   // בתים
+    hs.forEach(([x, bw, bh], i) => {
+        const px = x * w, ww = bw * w, py = h * 0.935 - bh * h;
+        c.fillStyle = '#0f0d2c'; c.fillRect(px, py, ww, bh * h + h * 0.07);
+        c.beginPath(); c.moveTo(px - 3, py); c.lineTo(px + ww / 2, py - bh * h * 0.55); c.lineTo(px + ww + 3, py); c.closePath(); c.fill();
+        c.fillStyle = (Math.sin(t * 1.5 + i * 2) > -0.6) ? 'rgba(255,210,120,.85)' : 'rgba(255,210,120,.25)';   // חלון דולק
+        c.fillRect(px + ww * 0.3, py + bh * h * 0.3, ww * 0.18, bh * h * 0.25);
+    });
+    const cols = ['#ff5ec4', '#ffd24a', '#5bd6ff', '#7dff9a', '#ff6b6b'];                               // שרשרת אורות מסיבה
+    c.strokeStyle = 'rgba(0,0,0,.5)'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(0, h * 0.02);
+    for (let x = 0; x <= w; x += 6) c.lineTo(x, h * 0.02 + Math.sin(x / w * Math.PI * 4) * 6 + 8); c.stroke();
+    for (let i = 0; i < 16; i++) {
+        const x = (i + 0.5) / 16 * w; c.globalAlpha = 0.55 + 0.45 * Math.sin(t * 3 + i * 1.7);
+        c.fillStyle = cols[i % 5]; c.beginPath(); c.arc(x, h * 0.02 + Math.sin(x / w * Math.PI * 4) * 6 + 8, 3.2, 0, 7); c.fill();
+    }
+    c.globalAlpha = 1;
+}
 function lcDrawBoard(c, w, h) {
-    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);                       // רקע שחור
+    lcDrawBg(c, w, h, lc.t);
     const L = lc.L, cell = lc.cell, covered = new Set(lc.path);
     if (lc.moving) lc.moving.cells.forEach((cc, i) => { if (lcMoveProg(lc.moving) >= i) covered.add(cc); });
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
