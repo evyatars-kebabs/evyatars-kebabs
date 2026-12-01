@@ -12,6 +12,6 @@ SV_SKINS.push(
     { id: 'eyal_shani', name: 'אייל שני', rarity: 6, tone: '#e0b898', hair: { style: 'curly', color: '#a2a4a8' }, brow: '#8f9094',
       beard: { style: 'stubble', color: '#8e8f94' }, glasses: { type: 'bold', color: '#15110d' }, lips: '#b86f5f',
       outfit: { base: '#7f9db0', pattern: 'stripes', trim: '#7a1226', collar: 'crew' } },
-    { id: 'eyal_golan', name: 'אייל גולן', rarity: 6, tone: '#c8935f', hair: { style: 'buzz', color: '#b39c82' }, brow: '#4a3220', lips: '#a8604a',
+    { id: 'eyal_golan', name: 'אייל גולן', rarity: 6, tone: '#c8935f', hair: { style: 'bald' }, brow: '#4a3220', lips: '#a8604a',
       beard: { style: 'stubble', color: '#6a6762' }, outfit: { base: '#14213d', pattern: 'vest', under: '#f4f4f7', collar: 'v' }, extra: skGoldChain }
 );
