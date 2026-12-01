@@ -56,3 +56,8 @@
 .lc-tut-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); }
 .lc-tut-dots i.on { background: #ffd24a; }
 #lc-tut { z-index: 6; }
+.lc-sec { grid-column: 1 / -1; padding: 6px 4px 2px; color: #ffb35a; font-weight: 800; font-size: .85rem; text-align: center; border-top: 1px solid rgba(255,179,90,.35); margin-top: 4px; }
+#lc-track-list .lc-sec { grid-column: auto; }
+.lc-lv.adv { background: #3a1a63; border-color: #b8612e; }
+.lc-lv.adv.done { background: #5a2a3a; border-color: #ff9a5a; }
+.lc-tier-ic .xp-av { margin: 0 auto; }

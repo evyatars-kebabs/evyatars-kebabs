@@ -27,8 +27,10 @@ function xpTitles(lvl) {
     return list;
 }
 // "אדון הקבביה" ומסגרת המאסטר - פרס על מאסטר בכל המשחקים (js/mastery.js)
-const xpTitleOk = t => typeof t === 'string' && (XP_TITLES.some(x => x[1] === t) || /^קבב מאסטר ★\d{1,4}$/.test(t) || t === 'אדון הקבביה');
-const xpFrameOk = f => XP_FRAMES.some(x => x[1] === f) || f === 'master';
+// פרסי אירוע HUSS (חתול ארוך, שלבים מתקדמים 150 ו-200): מסגרת ותואר
+const HUSS_TITLE = 'מאסטר HUSS', HUSS_FRAME = 'huss';
+const xpTitleOk = t => typeof t === 'string' && (XP_TITLES.some(x => x[1] === t) || /^קבב מאסטר ★\d{1,4}$/.test(t) || t === 'אדון הקבביה' || t === HUSS_TITLE);
+const xpFrameOk = f => XP_FRAMES.some(x => x[1] === f) || f === 'master' || f === HUSS_FRAME;
 const xpMilestone = L => XP_TITLES.some(x => x[0] === L) || XP_FRAMES.some(x => x[0] === L) || (L > 100 && (L - 100) % 25 === 0);
 const xpCoinsFor = L => Math.min(20 + 5 * L, 250) + (xpMilestone(L) ? 300 : 0);
 
@@ -349,17 +351,24 @@ function renderXpProfile() {
         if (open) c.onclick = () => { const s = xpState(); s.title = MST_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(1500); };
         tl.appendChild(c);
     }
+    {                                                          // התואר של אירוע HUSS (שלב 200 בחתול ארוך)
+        const open = typeof lcHussUnlocked === 'function' && lcHussUnlocked('title');
+        const c = xpEl('button', 'xp-pick huss-title' + (st.title === HUSS_TITLE ? ' on' : '') + (open ? '' : ' locked'), open ? HUSS_TITLE : '🔒 ' + HUSS_TITLE + ' · חתול ארוך שלב 200');
+        if (open) c.onclick = () => { const s = xpState(); s.title = HUSS_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(150); };
+        tl.appendChild(c);
+    }
     box.appendChild(tl);
 
     box.appendChild(xpEl('div', 'xp-prof-h', '🖼️ מסגרת לתמונה'));
     const fl = xpEl('div', 'xp-frames');
     const frames = [[1, '', 'בלי']].concat(XP_FRAMES);
     if (typeof mstAllMaster === 'function') frames.push([0, MST_FRAME, 'מאסטר']);
+    frames.push([0, HUSS_FRAME, 'HUSS']);
     frames.forEach(([lv, id, name]) => {
-        const open = id === 'master' ? mstAllMaster() : lv <= l.lvl;
+        const open = id === 'master' ? mstAllMaster() : id === HUSS_FRAME ? (typeof lcHussUnlocked === 'function' && lcHussUnlocked('frame')) : lv <= l.lvl;
         const c = xpEl('button', 'xp-frame-pick' + ((st.frame || '') === id ? ' on' : '') + (open ? '' : ' locked'));
         c.appendChild(xpAvatar(currentSkinId(), id, 0, 40));
-        c.appendChild(xpEl('small', '', open ? name : id === 'master' ? '🔒 מאסטר' : '🔒 רמה ' + lv));
+        c.appendChild(xpEl('small', '', open ? name : id === 'master' ? '🔒 מאסטר' : id === HUSS_FRAME ? '🔒 חתול 150' : '🔒 רמה ' + lv));
         if (open) c.onclick = () => { const s = xpState(); s.frame = id; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(1500); };
         fl.appendChild(c);
     });
