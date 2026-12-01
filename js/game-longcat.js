@@ -108,9 +108,36 @@ function lcHit(strength) {                                    // strength 0..1: 
 }
 
 /* ---------- סקין: ראש נפרד וגוף מלבני ---------- */
+const lcModels = {};
+/* דגם הראש של סקין: הראש מ-hpModel (קבב ג'אמפ), אבל עם חיתוך רחב וגבוה יותר - שם נחתכו כנפיים, שריון וקרניים -
+   ועם מקדם התאמה (fit) שמקטין ראשים עם כובע/זקן/קרניים ענקיים כדי שלא יכסו משבצות אחרות */
 function lcModel(skinId) {
+    if (lcModels[skinId]) return lcModels[skinId];
     const keep = hpPx; hpPx = LC_PX;
-    try { return hpModel(skinId); } finally { hpPx = keep; }
+    let M0, M;
+    try {
+        M0 = hpModel(skinId); M = Object.assign({}, M0);
+        if (!M0.cone && !M0.whole) {
+            const sk = skinById(skinId), longBeard = sk.beard && ['long', 'full', 'braids'].includes(sk.beard.style);
+            const box = { x0: -300, x1: 300, y0: -330, y1: M0.box.y1 }, r = M0.k * HP_MS * hpPx;
+            const head = document.createElement('canvas');
+            head.width = Math.ceil((box.x1 - box.x0) * r); head.height = Math.ceil((box.y1 - box.y0) * r);
+            const hc = head.getContext('2d');
+            hc.scale(r, r); hc.translate(-box.x0, -box.y0);
+            hc.beginPath(); hc.rect(box.x0, box.y0, box.x1 - box.x0, 20 - box.y0); hc.rect(-108, 20, 216, 42);
+            if (longBeard) { hc.moveTo(-62, 62); hc.lineTo(62, 62); hc.lineTo(4, box.y1 - 10); hc.lineTo(-4, box.y1 - 10); hc.closePath(); }
+            hc.clip();
+            try { hpRenderSkin(hc, sk, true, longBeard); } catch (e) { console.error('lcModel', skinId, e); }
+            M.head = head; M.box = box;
+        }
+        // כמה "ראשים" רחב וגבוה הציור בפועל (לפי פיקסלים שאינם שקופים)
+        const cv = M.head, d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+        let x0 = 1e9, x1 = -1, y0 = 1e9, y1 = -1;
+        for (let y = 0; y < cv.height; y += 2) for (let x = 0; x < cv.width; x += 2) if (d[(y * cv.width + x) * 4 + 3] > 40) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+        const dia = 176 * M.k * HP_MS * LC_PX, w = (x1 - x0) / dia, h = (y1 - y0) / dia;
+        M.fit = (M.cone || M.whole) ? 1 : Math.max(0.6, Math.min(1, 1.6 / Math.max(h, 0.01), 1.5 / Math.max(w, 0.01)));
+    } finally { hpPx = keep; }
+    return (lcModels[skinId] = M);
 }
 /* מצייר דמות: pts = מרכזי המשבצות של הגוף מהזנב לראש (אפשר שבר משבצת בסוף), בקואורדינטות פיקסלים.
    o = { cell, t (זמן אנימציה), dir (0-3 כיוון אחרון), squash (0-1 מעיכה בפגיעה), M (הדגם) } */
@@ -145,7 +172,7 @@ function lcDrawChar(c, pts, o) {
     let S, cy = 47;                                                      // מרכז הראש בציר ה-y של דגם הראש
     if (M.cone) { S = cell * 1.5 / (58 * HP_MS); cy = 37; }
     else if (M.whole) { S = cell * 1.6 / (70 * HP_MS); cy = 41; }
-    else S = cell * 1.12 / (31 * HP_MS);
+    else S = cell * 1.12 * (M.fit || 1) / (31 * HP_MS);
     c.scale(S * HP_MS, S * HP_MS); c.translate(0, cy);
     const hw = M.head.width / (LC_PX * HP_MS), hh = M.head.height / (LC_PX * HP_MS);
     c.drawImage(M.head, M.box.x0 * M.k, M.oy + M.box.y0 * M.k, hw, hh);
