@@ -604,10 +604,9 @@ function lcDrawBoard(c, w, h) {
         const i = y * L.W + x, px = lc.ox + x * cell, py = lc.oy + y * cell;
         if (L.wall[i]) {                                                // קיר: בלוק שחור מוצק (עם קו מתאר עדין כדי שיבלוט מהרקע)
             lcDrawWall(c, px, py, cell);
-        } else {                                                        // לוח אדום (נצבע כהה יותר כשעוברים עליו)
+        } else {                                                        // לוח זהוב (נצבע כהה יותר כשעוברים עליו)
             c.fillStyle = (x + y) % 2 ? '#d4a017' : '#e8b828'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
             if (covered.has(i)) { c.fillStyle = 'rgba(80,45,0,.34)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
-            else { c.fillStyle = 'rgba(110,70,0,.45)'; c.beginPath(); c.arc(px + cell / 2, py + cell / 2, cell * 0.06, 0, 7); c.fill(); }   // נקודה = עוד לא כוסתה
         }
     }
 }
