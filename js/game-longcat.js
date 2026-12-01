@@ -233,7 +233,7 @@ function lcTutDraw() {
     // לוח
     for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
         const px = ox + x * cell, py = oy + y * cell;
-        if (wall(x, y)) { c.fillStyle = '#0b0b0d'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); c.strokeStyle = '#2a2a30'; c.lineWidth = 1.5; c.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3); }
+        if (wall(x, y)) lcDrawWall(c, px, py, cell);
         else { c.fillStyle = (x + y) % 2 ? '#c4161c' : '#d81f26'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
     }
     const pts = trail.map(q => [ox + (q[0] + 0.5) * cell, oy + (q[1] + 0.5) * cell]);
@@ -503,6 +503,31 @@ function lcDraw() {
     for (const p of lc.parts) { c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = p.c; c.fillRect(p.x - 2, p.y - 2, 4, 4); }
     c.globalAlpha = 1;
 }
+/* קיר: בלוק שחור תלת-ממדי - צל על הרצפה, פאה עליונה מוארת, שוליים בהירים/כהים ופאנל מורם באמצע */
+function lcDrawWall(c, px, py, cell) {
+    const m = 1, w = cell - 2, r = Math.max(3, cell * 0.12), d = Math.max(4, cell * 0.14);        // d = עומק הבלוק
+    const rr = (x, y, ww, hh, rad) => { c.beginPath(); c.moveTo(x + rad, y); c.arcTo(x + ww, y, x + ww, y + hh, rad); c.arcTo(x + ww, y + hh, x, y + hh, rad); c.arcTo(x, y + hh, x, y, rad); c.arcTo(x, y, x + ww, y, rad); c.closePath(); };
+    c.save();
+    c.fillStyle = 'rgba(0,0,0,.55)'; rr(px + m + 2, py + m + 4, w, w, r); c.fill();                 // צל על הרצפה
+    // צד קדמי (תחתון): כהה מאוד
+    c.fillStyle = '#050507'; rr(px + m, py + m + d * 0.5, w, w - d * 0.5, r); c.fill();
+    // פאה עליונה: מעבר צבע מאפור כהה לשחור
+    const g = c.createLinearGradient(0, py + m, 0, py + m + w - d);
+    g.addColorStop(0, '#4a4a56'); g.addColorStop(0.45, '#23232b'); g.addColorStop(1, '#0d0d11');
+    c.fillStyle = g; rr(px + m, py + m, w, w - d, r); c.fill();
+    c.strokeStyle = '#000'; c.lineWidth = 2; rr(px + m, py + m, w, w - d * 0.5, r); c.stroke();      // קו מתאר עבה
+    // הדגשת קצה עליון ושמאלי
+    c.strokeStyle = 'rgba(255,255,255,.38)'; c.lineWidth = 1.6; c.beginPath();
+    c.moveTo(px + m + r, py + m + 1.5); c.lineTo(px + m + w - r, py + m + 1.5); c.stroke();
+    c.strokeStyle = 'rgba(255,255,255,.14)'; c.beginPath(); c.moveTo(px + m + 1.5, py + m + r); c.lineTo(px + m + 1.5, py + m + w - d - r); c.stroke();
+    // פאנל מורם באמצע
+    const ins = cell * 0.2, pw = w - ins * 2, ph = w - d - ins * 2;
+    c.fillStyle = '#17171d'; rr(px + m + ins, py + m + ins, pw, ph, r * 0.6); c.fill();
+    c.strokeStyle = 'rgba(255,255,255,.2)'; c.lineWidth = 1; c.beginPath(); c.moveTo(px + m + ins + 2, py + m + ins + ph); c.lineTo(px + m + ins + pw - 2, py + m + ins + ph); c.stroke();
+    c.strokeStyle = '#000'; c.lineWidth = 1.2; rr(px + m + ins, py + m + ins, pw, ph, r * 0.6); c.stroke();
+    c.restore();
+}
+
 /* רקע בנושא האירוע: לילה בעיר מהסרטון - שמיים כחולים-סגולים, כוכבים, ירח, גבעות ובתים עם אורות מסיבה */
 function lcDrawBg(c, w, h, t) {
     const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#070b24'); g.addColorStop(0.6, '#1c1450'); g.addColorStop(1, '#3a1a5e');
@@ -542,8 +567,7 @@ function lcDrawBoard(c, w, h) {
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
         const i = y * L.W + x, px = lc.ox + x * cell, py = lc.oy + y * cell;
         if (L.wall[i]) {                                                // קיר: בלוק שחור מוצק (עם קו מתאר עדין כדי שיבלוט מהרקע)
-            c.fillStyle = '#0b0b0d'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
-            c.strokeStyle = '#2a2a30'; c.lineWidth = 1.5; c.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
+            lcDrawWall(c, px, py, cell);
         } else {                                                        // לוח אדום (נצבע כהה יותר כשעוברים עליו)
             c.fillStyle = (x + y) % 2 ? '#c4161c' : '#d81f26'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
             if (covered.has(i)) { c.fillStyle = 'rgba(60,0,0,.32)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
