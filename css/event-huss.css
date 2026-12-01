@@ -57,3 +57,7 @@
 
 .huss-cap b.beat { color: #ffcf5a; font-size: 2.8rem; -webkit-text-stroke: 7px #2a1200; text-shadow: 0 6px 0 #7a3a00, 0 0 30px rgba(255, 150, 40, .9); animation: hussBeat .95s ease-out infinite; }
 @keyframes hussBeat { 0% { transform: scale(1.18) rotate(-2deg); } 100% { transform: scale(1) rotate(0); } }
+
+/* כפתורי הכרטיס: שחקו + פתיח */
+.huss-card-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.huss-card-btn.alt { background: rgba(255, 255, 255, .14); color: #efe9ff; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }

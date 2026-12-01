@@ -1,0 +1,353 @@
+/* ============================================================
+   אירוע HUSS - המשחק: "חתול ארוך" (בסגנון Purrpath)
+   הדמות מחליקה בכיוון שבחרתם עד שהיא נתקלת בקיר, בקצה הלוח או בגוף של עצמה (ואומרת HUSS!).
+   הגוף נשאר על הלוח - צריך לכסות כל משבצת חופשית. 100 שלבים, ואחרי כל 10 שלבים - תגמול.
+   הדמות היא הסקין שבחרתם: ראש הסקין (נפרד) + גוף מלבני בצבעי הסקין. הראשים נלקחים מ-hpModel של קבב ג'אמפ.
+   תלות: js/longcat-levels.js (LC_LEVELS, LC_REWARD_EVERY), game-hop.js (hpModel), daily-shop.js (getEquippedSkinId)
+   ============================================================ */
+const LC_KEY = 'kebab_lc';
+const LC_HIT_SRC = 'audio/huss-hit.mp3';
+const LC_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];           // למעלה, ימינה, למטה, שמאלה
+const LC_STEP_MS = 58;                                         // כמה זמן לוקח לחצות משבצת אחת
+const LC_PX = 3;                                               // רזולוציית הראשים (נשמרת קבועה כדי שה-cache של hpModel לא יתפוצץ)
+let lc = null, lcRaf = 0, lcSave = null;
+
+/* ---------- התקדמות ---------- */
+function lcLoad() {
+    if (lcSave) return lcSave;
+    let s = null;
+    try { s = JSON.parse(store.get(LC_KEY) || 'null'); } catch (e) { s = null; }
+    if (!s || typeof s !== 'object') s = {};
+    s.unlocked = Math.max(1, Math.min(LC_LEVELS.length, s.unlocked | 0));
+    s.solved = s.solved && typeof s.solved === 'object' ? s.solved : {};      // { שלב: מספר מהלכים הכי טוב }
+    s.rewards = s.rewards && typeof s.rewards === 'object' ? s.rewards : {};  // { שלב: 1 = זכיתם בתגמול }
+    return (lcSave = s);
+}
+function lcPersist() { try { store.set(LC_KEY, JSON.stringify(lcSave)); } catch (e) { /* ignore */ } }
+const lcIsRewardLevel = n => n % LC_REWARD_EVERY === 0;
+
+/* תגמול: כרגע רק סימון. בהמשך יתווסף כאן התוכן עצמו (קוינס / סקין / מדבקה...) */
+function lcGrantReward(n) {
+    const s = lcLoad(); if (s.rewards[n]) return false;
+    s.rewards[n] = 1; lcPersist();
+    return true;
+}
+
+/* ---------- פענוח שלב ---------- */
+function lcParse(str) {
+    const rows = str.split('/'), H = rows.length, W = rows[0].length, wall = new Uint8Array(W * H);
+    let start = 0, free = 0;
+    rows.forEach((r, y) => [...r].forEach((c, x) => { if (c === '#') wall[y * W + x] = 1; else free++; if (c === 'C') start = y * W + x; }));
+    return { W, H, wall, start, free };
+}
+
+/* ---------- צליל: ה-HUSS הבודד שנחתך מהסאונד המקורי של הסרטון ---------- */
+let lcAC = null, lcHitBuf = null, lcHitLoading = false;
+function lcAudio() {
+    if (sfx.isMuted()) return null;
+    if (!lcAC) { try { lcAC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return null; } }
+    if (lcAC.state === 'suspended') lcAC.resume();
+    if (!lcHitBuf && !lcHitLoading) {
+        lcHitLoading = true;
+        fetch(LC_HIT_SRC).then(r => r.arrayBuffer()).then(b => new Promise((ok, no) => lcAC.decodeAudioData(b, ok, no)))
+            .then(buf => { lcHitBuf = buf; }).catch(() => { lcHitLoading = false; });
+    }
+    return lcAC;
+}
+function lcHit(strength) {                                    // strength 0..1: פגיעה אחרי החלקה ארוכה חזקה יותר
+    const c = lcAudio(); if (!c || !lcHitBuf) { if (c) sfx.err(); return; }
+    const src = c.createBufferSource(), g = c.createGain();
+    src.buffer = lcHitBuf; src.playbackRate.value = 0.94 + Math.random() * 0.14;
+    g.gain.value = 0.55 + 0.45 * strength;
+    src.connect(g); g.connect(c.destination); src.start();
+    lc.hits = (lc.hits || 0) + 1;
+}
+
+/* ---------- סקין: ראש נפרד וגוף מלבני ---------- */
+function lcModel(skinId) {
+    const keep = hpPx; hpPx = LC_PX;
+    try { return hpModel(skinId); } finally { hpPx = keep; }
+}
+/* מצייר דמות: pts = מרכזי המשבצות של הגוף מהזנב לראש (אפשר שבר משבצת בסוף), בקואורדינטות פיקסלים.
+   o = { cell, t (זמן אנימציה), dir (0-3 כיוון אחרון), squash (0-1 מעיכה בפגיעה), M (הדגם) } */
+function lcDrawChar(c, pts, o) {
+    const M = o.M, cell = o.cell, bw = cell * 0.62;
+    c.save(); c.lineJoin = 'miter'; c.lineCap = 'butt'; c.miterLimit = 3;
+    const trace = (a, b) => { c.beginPath(); c.moveTo(pts[a][0], pts[a][1]); for (let i = a + 1; i <= b; i++) c.lineTo(pts[i][0], pts[i][1]); };
+    const last = pts.length - 1;
+    if (last >= 1) {
+        // גוף מלבני: מסגרת כהה, צבע החולצה, פס בטן, ומכנסיים בקצה הזנב
+        trace(0, last); c.strokeStyle = HP_OUT; c.lineWidth = bw + cell * 0.12; c.stroke();
+        trace(0, last); c.strokeStyle = M.body; c.lineWidth = bw; c.stroke();
+        trace(0, last); c.strokeStyle = M.belly; c.globalAlpha = 0.55; c.lineWidth = bw * 0.34; c.stroke(); c.globalAlpha = 1;
+        // הזנב (מכנסיים) - עד כשתי משבצות מהקצה
+        let len = 0, e = 0;
+        for (let i = 1; i <= last && len < cell * 1.9; i++) { len += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); e = i; }
+        trace(0, e); c.strokeStyle = M.pants; c.lineWidth = bw; c.stroke();
+        c.strokeStyle = 'rgba(0,0,0,.28)'; c.lineWidth = bw * 0.16; trace(0, e); c.stroke();
+    }
+    // קצה הזנב: זוג נעליים קטנות
+    const tx = pts[0][0], ty = pts[0][1];
+    c.fillStyle = '#1c1008'; c.strokeStyle = HP_OUT; c.lineWidth = 2;
+    for (const s of [-1, 1]) { c.beginPath(); c.ellipse(tx + s * bw * 0.24, ty + (last >= 1 ? 0 : bw * 0.42), bw * 0.21, bw * 0.15, 0, 0, 7); c.fill(); }
+    // ראש: מצויר ממש מעל הגוף, מתאים לגודל משבצת. למעיכה בפגיעה - מתרחב/מתכווץ
+    const hx = pts[last][0], hy = pts[last][1];
+    const bob = Math.sin(o.t * 4) * cell * 0.025;
+    const sq = o.squash || 0, d = LC_DIRS[o.dir | 0];
+    c.translate(hx - d[0] * sq * cell * 0.1, hy - d[1] * sq * cell * 0.1 + bob);
+    c.rotate((o.dir === 1 ? 0.12 : o.dir === 3 ? -0.12 : 0) * (1 - sq));
+    const wide = d[1] === 0 ? 1 - sq * 0.16 : 1 + sq * 0.12, tall = d[1] === 0 ? 1 + sq * 0.12 : 1 - sq * 0.16;
+    c.scale(wide, tall);
+    let S, cy = 47;                                                      // מרכז הראש בציר ה-y של דגם הראש
+    if (M.cone) { S = cell * 1.5 / (58 * HP_MS); cy = 37; }
+    else if (M.whole) { S = cell * 1.6 / (70 * HP_MS); cy = 41; }
+    else S = cell * 1.12 / (31 * HP_MS);
+    c.scale(S * HP_MS, S * HP_MS); c.translate(0, cy);
+    const hw = M.head.width / (LC_PX * HP_MS), hh = M.head.height / (LC_PX * HP_MS);
+    c.drawImage(M.head, M.box.x0 * M.k, M.oy + M.box.y0 * M.k, hw, hh);
+    c.restore();
+}
+
+/* ---------- משחק ---------- */
+function lcCell(i) { return [i % lc.L.W, (i / lc.L.W) | 0]; }
+function lcCenter(i) { const [x, y] = lcCell(i); return [lc.ox + (x + 0.5) * lc.cell, lc.oy + (y + 0.5) * lc.cell]; }
+
+function startLongcatGame(level) {
+    switchTab('lc');
+    const s = lcLoad();
+    lcAudio();
+    lcLoadLevel(level || Math.min(s.unlocked, LC_LEVELS.length));
+    lcBindInput();
+    cancelAnimationFrame(lcRaf);
+    lc.last = performance.now();
+    lcRaf = requestAnimationFrame(lcLoop);
+}
+function lcLoadLevel(n) {
+    n = Math.max(1, Math.min(LC_LEVELS.length, n | 0));
+    const L = lcParse(LC_LEVELS[n - 1]);
+    lc = {
+        n, L, path: [L.start], hist: [], moving: null, won: false, t: 0, last: 0, shake: 0, dir: 2, squash: 0,
+        floaters: [], parts: [], hits: 0, moves: 0, locked: false,
+        skin: typeof getEquippedSkinId === 'function' ? getEquippedSkinId() : 'classic', cell: 40, ox: 0, oy: 0, px: 1
+    };
+    lc.M = lcModel(lc.skin);
+    document.getElementById('lc-win').classList.remove('open');
+    document.getElementById('lc-reward').classList.remove('open');
+    document.getElementById('lc-levels').classList.remove('open');
+    lcResize(); lcHud();
+}
+function lcStop() { cancelAnimationFrame(lcRaf); lcRaf = 0; if (lc) lc.running = false; }
+
+function lcResize() {
+    const wrap = document.getElementById('lc-wrap'), cv = document.getElementById('lc-canvas');
+    if (!wrap || !lc) return;
+    const w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+    lc.px = dpr; lc.cw = w; lc.ch = h;
+    const pad = 14;
+    lc.cell = Math.floor(Math.min((w - pad * 2) / lc.L.W, (h - pad * 2) / lc.L.H, 78));
+    lc.ox = Math.round((w - lc.cell * lc.L.W) / 2); lc.oy = Math.round((h - lc.cell * lc.L.H) / 2);
+}
+window.addEventListener('resize', () => { if (lc && lcRaf) lcResize(); });
+
+function lcHud() {
+    document.getElementById('lc-level').textContent = lc.n + ' / ' + LC_LEVELS.length;
+    document.getElementById('lc-moves').textContent = lc.hist.length;
+    document.getElementById('lc-cover').textContent = lc.path.length + ' / ' + lc.L.free;
+}
+
+/* מחשב את המשבצות שהדמות תעבור אם תחליק לכיוון d */
+function lcSlide(d) {
+    const L = lc.L, occ = new Set(lc.path), cells = [];
+    let [x, y] = lcCell(lc.path[lc.path.length - 1]);
+    for (;;) {
+        const nx = x + LC_DIRS[d][0], ny = y + LC_DIRS[d][1];
+        if (nx < 0 || ny < 0 || nx >= L.W || ny >= L.H) break;
+        const n = ny * L.W + nx; if (L.wall[n] || occ.has(n)) break;
+        cells.push(n); x = nx; y = ny;
+    }
+    return cells;
+}
+function lcMove(d) {
+    if (!lc || lc.won || lc.moving || lc.locked) return;
+    const cells = lcSlide(d);
+    lc.dir = d;
+    if (!cells.length) { lcBump(d, 0); return; }              // חסום מיד: רק מכה בקיר
+    lc.moving = { cells, d, t0: lc.t, start: lc.path.length };
+    sfx.tap();
+}
+function lcBump(d, len) {
+    lc.shake = 1; lc.squash = 1;
+    lcHit(Math.min(1, 0.35 + len / 6));
+    const head = lc.moving ? lcCenter(lc.moving.cells[lc.moving.cells.length - 1]) : lcCenter(lc.path[lc.path.length - 1]);
+    const dd = LC_DIRS[d], px = head[0] + dd[0] * lc.cell * 0.55, py = head[1] + dd[1] * lc.cell * 0.55;
+    lc.floaters.push({ x: px, y: py, t: 0, txt: 'HUSS!' });
+    for (let i = 0; i < 9; i++) {
+        const a = Math.random() * 6.283, v = 40 + Math.random() * 90;
+        lc.parts.push({ x: px, y: py, vx: Math.cos(a) * v - dd[0] * 30, vy: Math.sin(a) * v - dd[1] * 30, t: 0, life: 0.45, c: ['#ffd24a', '#fff', '#9a6bff'][i % 3] });
+    }
+    if (navigator.vibrate) { try { navigator.vibrate(18); } catch (e) { /* ignore */ } }
+}
+function lcFinishMove() {
+    const m = lc.moving; lc.moving = null;
+    lc.hist.push(m.start);
+    for (const c of m.cells) lc.path.push(c);
+    lcBump(m.d, m.cells.length);
+    lcHud();
+    if (lc.path.length === lc.L.free) lcWin();
+}
+function lcUndo() {
+    if (!lc || lc.won || lc.moving || !lc.hist.length) return;
+    lc.path.length = lc.hist.pop();
+    lc.dir = 2; sfx.tap(); lcHud();
+}
+function lcRestart() {
+    if (!lc || lc.moving) return;
+    lc.path = [lc.L.start]; lc.hist = []; lc.won = false; lc.dir = 2; lc.locked = false;
+    document.getElementById('lc-win').classList.remove('open');
+    sfx.tap(); lcHud();
+}
+
+function lcWin() {
+    lc.won = true;
+    const s = lcLoad(), n = lc.n, moves = lc.hist.length;
+    if (!s.solved[n] || moves < s.solved[n]) s.solved[n] = moves;
+    if (n < LC_LEVELS.length) s.unlocked = Math.max(s.unlocked, n + 1);
+    let reward = false;
+    if (lcIsRewardLevel(n)) reward = lcGrantReward(n);
+    lcPersist();
+    sfx.win();
+    for (let i = 0; i < 46; i++) {
+        const a = Math.random() * 6.283, v = 80 + Math.random() * 220;
+        lc.parts.push({ x: lc.cw / 2, y: lc.ch / 2, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 90, t: 0, life: 1.1, c: ['#ffd24a', '#ff6b6b', '#9a6bff', '#5bd6ff', '#7dff9a'][i % 5] });
+    }
+    setTimeout(() => {
+        if (!lc || lc.n !== n || !lc.won) return;
+        if (reward) {
+            document.getElementById('lc-reward-n').textContent = n;
+            document.getElementById('lc-reward').classList.add('open');
+        } else lcShowWin();
+    }, 850);
+    lcHud();
+}
+function lcShowWin() {
+    const last = lc.n >= LC_LEVELS.length;
+    document.getElementById('lc-win-title').textContent = last ? '🏆 סיימתם את כל 100 השלבים!' : 'שלב ' + lc.n + ' הושלם!';
+    document.getElementById('lc-win-sub').textContent = lc.hist.length + ' מהלכים';
+    document.getElementById('lc-win-next').style.display = last ? 'none' : '';
+    document.getElementById('lc-win').classList.add('open');
+}
+function lcRewardClose() {
+    document.getElementById('lc-reward').classList.remove('open');
+    sfx.tap(); lcShowWin();
+}
+function lcNext() { if (lc.n < LC_LEVELS.length) { sfx.tap(); lcLoadLevel(lc.n + 1); } }
+
+/* בורר שלבים */
+function lcOpenLevels() {
+    if (!lc || lc.moving) return;
+    const s = lcLoad(), box = document.getElementById('lc-levels-grid');
+    box.innerHTML = '';
+    for (let n = 1; n <= LC_LEVELS.length; n++) {
+        const b = document.createElement('button');
+        const locked = n > s.unlocked, rw = lcIsRewardLevel(n);
+        b.className = 'lc-lv' + (locked ? ' locked' : '') + (s.solved[n] ? ' done' : '') + (rw ? ' reward' : '') + (n === lc.n ? ' cur' : '');
+        b.innerHTML = '<b>' + n + '</b>' + (rw ? '<i>' + (s.rewards[n] ? '✅' : '🎁') + '</i>' : (s.solved[n] ? '<i>✓</i>' : ''));
+        b.disabled = locked;
+        b.onclick = () => { sfx.tap(); lcLoadLevel(n); };
+        box.appendChild(b);
+    }
+    document.getElementById('lc-levels').classList.add('open');
+    const cur = box.querySelector('.cur'); if (cur) cur.scrollIntoView({ block: 'center' });
+}
+function lcCloseLevels() { document.getElementById('lc-levels').classList.remove('open'); }
+
+/* ---------- קלט ---------- */
+let lcBound = false;
+function lcBindInput() {
+    if (lcBound) return; lcBound = true;
+    const cv = document.getElementById('lc-wrap');
+    let sx = 0, sy = 0, sid = null;
+    cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; sid = e.pointerId; lcAudio(); });
+    cv.addEventListener('pointerup', e => {
+        if (sid !== e.pointerId) return; sid = null;
+        const dx = e.clientX - sx, dy = e.clientY - sy;
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
+        lcMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+    });
+    cv.addEventListener('pointercancel', () => { sid = null; });
+    document.querySelectorAll('#screen-lc .lc-pad button').forEach(b => b.addEventListener('click', () => lcMove(+b.dataset.d)));
+    window.addEventListener('keydown', e => {
+        if (!document.getElementById('screen-lc').classList.contains('active') || !lc) return;
+        const k = e.key, map = { ArrowUp: 0, w: 0, W: 0, ArrowRight: 1, d: 1, D: 1, ArrowDown: 2, s: 2, S: 2, ArrowLeft: 3, a: 3, A: 3 };
+        if (k in map) { e.preventDefault(); lcMove(map[k]); }
+        else if (k === 'z' || k === 'Z' || k === 'Backspace') { e.preventDefault(); lcUndo(); }
+        else if (k === 'r' || k === 'R') lcRestart();
+        else if (k === 'Enter' && lc.won && document.getElementById('lc-win').classList.contains('open')) lcNext();
+    });
+}
+
+/* ---------- לולאה וציור ---------- */
+function lcLoop(now) {
+    if (!lc) return;
+    lcRaf = requestAnimationFrame(lcLoop);
+    const dt = Math.min(0.05, (now - lc.last) / 1000); lc.last = now; lc.t += dt;
+    if (lc.moving) {
+        const m = lc.moving, prog = (lc.t - m.t0) * 1000 / LC_STEP_MS;
+        if (prog >= m.cells.length) lcFinishMove();
+    }
+    lc.shake = Math.max(0, lc.shake - dt * 4.2); lc.squash = Math.max(0, lc.squash - dt * 5);
+    lc.floaters = lc.floaters.filter(f => (f.t += dt) < 0.8);
+    lc.parts = lc.parts.filter(p => { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt; return p.t < p.life; });
+    lcDraw();
+}
+function lcBodyPoints() {
+    const pts = lc.path.map(lcCenter);
+    if (lc.moving) {
+        const m = lc.moving, prog = Math.min(m.cells.length, (lc.t - m.t0) * 1000 / LC_STEP_MS), whole = Math.floor(prog);
+        for (let i = 0; i < whole; i++) pts.push(lcCenter(m.cells[i]));
+        if (whole < m.cells.length) {
+            const a = pts[pts.length - 1], b = lcCenter(m.cells[whole]), f = prog - whole;
+            pts.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]);
+        }
+    }
+    return pts;
+}
+function lcDraw() {
+    const cv = document.getElementById('lc-canvas'), c = cv.getContext('2d');
+    c.setTransform(lc.px, 0, 0, lc.px, 0, 0);
+    lcDrawBoard(c, lc.cw, lc.ch);
+    c.save();
+    if (lc.shake > 0) { const s = lc.shake * lc.cell * 0.09; c.translate((Math.random() - 0.5) * s, (Math.random() - 0.5) * s); }
+    lcDrawChar(c, lcBodyPoints(), { M: lc.M, cell: lc.cell, t: lc.t, dir: lc.dir, squash: lc.squash });
+    c.restore();
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (const f of lc.floaters) {
+        c.globalAlpha = 1 - f.t / 0.8; c.font = '900 ' + Math.round(lc.cell * 0.5) + 'px "Secular One", Rubik, sans-serif';
+        c.lineWidth = 4; c.strokeStyle = '#2a1458'; c.strokeText(f.txt, f.x, f.y - f.t * 30); c.fillStyle = '#ffe27a'; c.fillText(f.txt, f.x, f.y - f.t * 30);
+    }
+    c.globalAlpha = 1;
+    for (const p of lc.parts) { c.globalAlpha = Math.max(0, 1 - p.t / p.life); c.fillStyle = p.c; c.fillRect(p.x - 2, p.y - 2, 4, 4); }
+    c.globalAlpha = 1;
+}
+function lcDrawBoard(c, w, h) {
+    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#241455'); g.addColorStop(1, '#120a2c');
+    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    const L = lc.L, cell = lc.cell, covered = new Set(lc.path);
+    if (lc.moving) lc.moving.cells.forEach((cc, i) => { if ((lc.t - lc.moving.t0) * 1000 / LC_STEP_MS >= i) covered.add(cc); });
+    for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
+        const i = y * L.W + x, px = lc.ox + x * cell, py = lc.oy + y * cell;
+        if (L.wall[i]) {                                                // קיר: לבנה סגולה
+            c.fillStyle = '#4b3a86'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+            c.fillStyle = '#6a56b5'; c.fillRect(px + 1, py + 1, cell - 2, cell * 0.14);
+            c.fillStyle = '#2d2058'; c.fillRect(px + 1, py + cell * 0.86, cell - 2, cell * 0.14 - 1);
+            c.strokeStyle = 'rgba(20,10,50,.5)'; c.lineWidth = 1.5; c.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
+        } else {                                                        // משבצת רצפה (נצבעת כשעוברים עליה)
+            c.fillStyle = (x + y) % 2 ? '#2a1a63' : '#311f70'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+            if (covered.has(i)) { c.fillStyle = 'rgba(255,210,74,.16)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
+            else { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + cell / 2, py + cell / 2, cell * 0.06, 0, 7); c.fill(); }   // נקודה = עוד לא כוסתה
+        }
+    }
+}

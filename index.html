@@ -17,6 +17,7 @@
 
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/event-huss.css">
+    <link rel="stylesheet" href="css/game-longcat.css">
     <script>
     /* גובה המסך האמיתי: אחרי רענון (למשל בעדכון גרסה) הדפדפן מחזיר את הדף למקום שבו היה גלול,
        ולפעמים מודד את הגובה לפני שסרגלי הטלפון מתייצבים - ואז חלק מהמסך נחתך למעלה או נכנס מתחת לסרגל של הטלפון.
@@ -88,7 +89,10 @@
             <div class="huss-card-body">
                 <h3>אירוע HUSS <span class="new-badge huss-soon">בקרוב...</span></h3>
                 <p>בעיר הזאת כולם יוצאים למסיבה… חוץ ממך.</p>
-                <button class="huss-card-btn" onclick="hussIntro(null, true)">🎬 צפו בפתיח</button>
+                <div class="huss-card-btns">
+                    <button class="huss-card-btn" onclick="startLongcatGame()">🐱 שחקו</button>
+                    <button class="huss-card-btn alt" onclick="hussIntro(null, true)">🎬 פתיח</button>
+                </div>
             </div>
         </div>
         <h2 style="font-weight: 400; text-align: center; margin-bottom: 15px; font-size: 1rem; color: #b9a38e;">בחר מסלול משחק</h2>
@@ -363,6 +367,32 @@
         <div id="hop-wrap"><canvas id="hop-canvas"></canvas></div>
     </div>
 
+    <div id="screen-lc" class="screen lc-screen">
+        <div class="hud">
+            <div class="hud-pill"><small>שלב</small><span id="lc-level">1 / 100</span></div>
+            <div class="hud-pill"><small>כיסוי</small><span id="lc-cover">1</span></div>
+            <div class="hud-pill"><small>מהלכים</small><span id="lc-moves">0</span></div>
+        </div>
+        <div id="lc-wrap"><canvas id="lc-canvas"></canvas>
+            <div id="lc-win" class="lc-overlay"><div class="lc-card"><h3 id="lc-win-title"></h3><p id="lc-win-sub"></p>
+                <button class="lc-btn" id="lc-win-next" onclick="lcNext()">לשלב הבא ◀</button>
+                <button class="lc-btn alt" onclick="lcRestart()">שחקו שוב</button>
+                <button class="lc-btn alt" onclick="lcOpenLevels()">בחירת שלב</button></div></div>
+            <div id="lc-reward" class="lc-overlay"><div class="lc-card lc-reward-card"><div class="lc-gift">🎁</div><h3>תגמול שלב <span id="lc-reward-n"></span>!</h3>
+                <p>התגמול יתווסף בקרוב...</p><button class="lc-btn" onclick="lcRewardClose()">המשך</button></div></div>
+            <div id="lc-levels" class="lc-overlay lc-levels"><div class="lc-card lc-levels-card"><h3>בחירת שלב</h3><div id="lc-levels-grid"></div>
+                <button class="lc-btn alt" onclick="lcCloseLevels()">סגירה</button></div></div>
+        </div>
+        <div class="lc-bar">
+            <button class="lc-tool" onclick="lcUndo()" aria-label="בטל מהלך">↩</button>
+            <div class="lc-pad">
+                <button data-d="0" aria-label="למעלה">▲</button><button data-d="3" aria-label="שמאלה">◀</button><button data-d="2" aria-label="למטה">▼</button><button data-d="1" aria-label="ימינה">▶</button>
+            </div>
+            <button class="lc-tool" onclick="lcRestart()" aria-label="התחל מחדש">⟲</button>
+            <button class="lc-tool" onclick="lcOpenLevels()" aria-label="בחירת שלב">☰</button>
+        </div>
+    </div>
+
     <div id="screen-result" class="screen" style="text-align: center;">
         <h2 style="color: var(--accent-gold); margin-bottom: 10px; font-size: 1.3rem;">סיום משחק!</h2>
         <p id="result-desc" style="margin-bottom: 12px; color: #f0dcc8; font-size: 0.9rem;"></p>
@@ -413,6 +443,8 @@
 <script src="js/game-market-engine.js"></script>
 <script src="js/game-market.js"></script>
 <script src="js/game-hop.js"></script>
+<script src="js/longcat-levels.js"></script>
+<script src="js/game-longcat.js"></script>
 <script src="js/game-turtles.js"></script>
 <script src="js/ui.js"></script>
 <script src="js/theme-music.js"></script>

@@ -1,0 +1,32 @@
+/* אירוע HUSS - משחק "חתול ארוך" */
+.lc-screen { gap: 8px; }
+#lc-wrap { position: relative; flex: 1 1 0; min-height: 300px; border-radius: 18px; overflow: hidden; border: 2px solid #5b3fc4; background: #120a2c; touch-action: none; }
+#lc-canvas { display: block; touch-action: none; }
+.lc-bar { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex: none; }
+.lc-screen .hud-pill { padding: 4px 10px; flex: 1 1 0; justify-content: center; }
+.lc-tool { flex: none; min-width: 44px; padding: 9px 0; border-radius: 12px; border: 1px solid #5b3fc4; background: #1f1347; color: #e9e0ff; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
+.lc-tool:active { transform: translateY(2px); }
+.lc-pad { display: grid; grid-template-columns: repeat(4, 38px); gap: 5px; }
+.lc-pad button { height: 38px; border-radius: 10px; border: 1px solid #5b3fc4; background: #2a1a63; color: #ffe27a; font-size: 1rem; cursor: pointer; }
+.lc-pad button:active { background: #4a2fb0; }
+.lc-overlay { position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(10, 5, 28, .72); }
+.lc-overlay.open { display: flex; }
+.lc-card { width: min(300px, 88%); max-height: 88%; padding: 16px; border-radius: 20px; background: linear-gradient(180deg, #2c1a6e, #1a0f45); border: 2px solid #9a6bff; display: flex; flex-direction: column; gap: 9px; text-align: center; color: #fff; }
+.lc-card h3 { margin: 0; font-family: 'Secular One', 'Rubik', sans-serif; font-weight: 400; font-size: 1.25rem; color: #ffe27a; }
+.lc-card p { margin: 0; color: #d9ceff; font-size: .9rem; }
+.lc-btn { padding: 10px; border-radius: 999px; border: 0; cursor: pointer; font-size: .95rem; font-weight: 800; color: #1a1448; background: linear-gradient(180deg, #ffd24a, #ffa31a); box-shadow: 0 3px 0 #a8670a; }
+.lc-btn.alt { background: rgba(255, 255, 255, .14); color: #efe9ff; box-shadow: none; }
+.lc-btn:active { transform: translateY(2px); }
+.lc-gift { font-size: 3.4rem; animation: lcGift 1s ease-in-out infinite alternate; }
+@keyframes lcGift { from { transform: rotate(-8deg) scale(1); } to { transform: rotate(8deg) scale(1.12); } }
+.lc-levels-card { width: min(340px, 94%); }
+#lc-levels-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; overflow-y: auto; max-height: 52vh; padding: 2px; }
+.lc-lv { position: relative; aspect-ratio: 1; border-radius: 10px; border: 1px solid #5b3fc4; background: #2a1a63; color: #fff; font-size: .95rem; cursor: pointer; display: grid; place-items: center; padding: 0; }
+.lc-lv b { font-weight: 800; }
+.lc-lv i { position: absolute; bottom: 1px; right: 3px; font-style: normal; font-size: .62rem; }
+.lc-lv.done { background: #2b5a3a; border-color: #5bd68a; }
+.lc-lv.reward { border-color: #ffd24a; }
+.lc-lv.cur { outline: 2px solid #ffd24a; }
+.lc-lv.locked { opacity: .35; cursor: default; }
+.lc-screen .hud-pill span { direction: ltr; white-space: nowrap; }
+.lc-screen .hud-pill { white-space: nowrap; gap: 6px; }
