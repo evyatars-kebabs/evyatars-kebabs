@@ -127,7 +127,7 @@ function lcModel(skinId) {
             hc.beginPath(); hc.rect(box.x0, box.y0, box.x1 - box.x0, 20 - box.y0); hc.rect(-108, 20, 216, 42);
             if (longBeard) { hc.moveTo(-62, 62); hc.lineTo(62, 62); hc.lineTo(4, box.y1 - 10); hc.lineTo(-4, box.y1 - 10); hc.closePath(); }
             hc.clip();
-            try { hpRenderSkin(hc, sk, true, longBeard); } catch (e) { console.error('lcModel', skinId, e); }
+            try { hpRenderSkin(hc, Object.assign({}, sk, { aura: null }), true, longBeard); } catch (e) { console.error('lcModel', skinId, e); }   // בלי הילה: היא נחתכת בקצה הראש ויוצרת מלבן זוהר
             M.head = head; M.box = box;
         }
         // כמה "ראשים" רחב וגבוה הציור בפועל (לפי פיקסלים שאינם שקופים)
