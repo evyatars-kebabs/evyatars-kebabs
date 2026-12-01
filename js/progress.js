@@ -353,7 +353,7 @@ function renderXpProfile() {
     }
     {                                                          // התואר של אירוע HUSS (שלב 200 בחתול ארוך)
         const open = typeof lcHussUnlocked === 'function' && lcHussUnlocked('title');
-        const c = xpEl('button', 'xp-pick huss-title' + (st.title === HUSS_TITLE ? ' on' : '') + (open ? '' : ' locked'), open ? HUSS_TITLE : '🔒 ' + HUSS_TITLE + ' · חתול ארוך שלב 200');
+        const c = xpEl('button', 'xp-pick hussmaster-title' + (st.title === HUSS_TITLE ? ' on' : '') + (open ? '' : ' locked'), open ? HUSS_TITLE : '🔒 ' + HUSS_TITLE + ' · חתול ארוך שלב 200');
         if (open) c.onclick = () => { const s = xpState(); s.title = HUSS_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(150); };
         tl.appendChild(c);
     }

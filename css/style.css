@@ -1447,7 +1447,7 @@
 .fr-huss img { border: 3px solid transparent !important; background: linear-gradient(#1a1040, #1a1040) padding-box,
     conic-gradient(from var(--mst-a, 0deg), #6a3ad8, #ffd24a, #9a6bff, #ffffff, #6a3ad8) border-box !important;
     animation: frMaster 3s linear infinite; box-shadow: 0 0 14px rgba(154, 107, 255, 0.85); }
-.xp-pick.huss-title.on { background: linear-gradient(90deg, #9a6bff, #ffd24a); }
+.xp-pick.hussmaster-title.on { background: linear-gradient(90deg, #9a6bff, #ffd24a); }
 
 /* בפרופיל של שחקן */
 .player-mst { margin: 10px 0 4px; padding: 8px 6px 7px; border-radius: 14px; background: linear-gradient(160deg, rgba(120, 70, 20, 0.35), rgba(40, 20, 8, 0.45));
