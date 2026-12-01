@@ -30,7 +30,7 @@ const SV_SKINS = [
     { id: 'avi', name: 'אבי', rarity: 0, tone: '#8d5524', hair: { style: 'buzz', color: '#14110f' }, lips: '#7a3a32',
       beard: { style: 'stubble', color: '#14110f' }, outfit: { base: '#7d8590', collar: 'crew' } },
     { id: 'yuval', name: 'יובל', rarity: 0, tone: '#e6bb96', hair: { style: 'long', color: '#14110f' }, lips: '#d9566f',
-      outfit: { base: '#b9a0e6', collar: 'crew' }, extra: skSmallCrown },
+      outfit: { base: '#b9a0e6', collar: 'crew' } },
 
     /* ---------- לא נפוץ ---------- */
     { id: 'chef', name: 'השף', rarity: 1, tone: '#e8b88a', hair: { style: 'sidebald', color: '#3a2412' },
