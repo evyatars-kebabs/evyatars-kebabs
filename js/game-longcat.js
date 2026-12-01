@@ -428,21 +428,18 @@ function lcDraw() {
     c.globalAlpha = 1;
 }
 function lcDrawBoard(c, w, h) {
-    const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#241455'); g.addColorStop(1, '#120a2c');
-    c.fillStyle = g; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#000'; c.fillRect(0, 0, w, h);                       // רקע שחור
     const L = lc.L, cell = lc.cell, covered = new Set(lc.path);
     if (lc.moving) lc.moving.cells.forEach((cc, i) => { if (lcMoveProg(lc.moving) >= i) covered.add(cc); });
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) {
         const i = y * L.W + x, px = lc.ox + x * cell, py = lc.oy + y * cell;
-        if (L.wall[i]) {                                                // קיר: לבנה סגולה
-            c.fillStyle = '#4b3a86'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
-            c.fillStyle = '#6a56b5'; c.fillRect(px + 1, py + 1, cell - 2, cell * 0.14);
-            c.fillStyle = '#2d2058'; c.fillRect(px + 1, py + cell * 0.86, cell - 2, cell * 0.14 - 1);
-            c.strokeStyle = 'rgba(20,10,50,.5)'; c.lineWidth = 1.5; c.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
-        } else {                                                        // משבצת רצפה (נצבעת כשעוברים עליה)
-            c.fillStyle = (x + y) % 2 ? '#2a1a63' : '#311f70'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
-            if (covered.has(i)) { c.fillStyle = 'rgba(255,210,74,.16)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
-            else { c.fillStyle = 'rgba(255,255,255,.35)'; c.beginPath(); c.arc(px + cell / 2, py + cell / 2, cell * 0.06, 0, 7); c.fill(); }   // נקודה = עוד לא כוסתה
+        if (L.wall[i]) {                                                // קיר: בלוק שחור מוצק (עם קו מתאר עדין כדי שיבלוט מהרקע)
+            c.fillStyle = '#0b0b0d'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+            c.strokeStyle = '#2a2a30'; c.lineWidth = 1.5; c.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3);
+        } else {                                                        // לוח אדום (נצבע כהה יותר כשעוברים עליו)
+            c.fillStyle = (x + y) % 2 ? '#c4161c' : '#d81f26'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+            if (covered.has(i)) { c.fillStyle = 'rgba(60,0,0,.32)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
+            else { c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(px + cell / 2, py + cell / 2, cell * 0.06, 0, 7); c.fill(); }   // נקודה = עוד לא כוסתה
         }
     }
 }
