@@ -378,8 +378,8 @@
                 <button class="lc-btn" id="lc-win-next" onclick="lcNext()">לשלב הבא ◀</button>
                 <button class="lc-btn alt" onclick="lcRestart()">שחקו שוב</button>
                 <button class="lc-btn alt" onclick="lcOpenLevels()">בחירת שלב</button></div></div>
-            <div id="lc-reward" class="lc-overlay"><div class="lc-card lc-reward-card"><div class="lc-gift">🎁</div><h3>תגמול שלב <span id="lc-reward-n"></span>!</h3>
-                <p>התגמול יתווסף בקרוב...</p><button class="lc-btn" onclick="lcRewardClose()">המשך</button></div></div>
+            <div id="lc-track" class="lc-overlay"><div class="lc-card lc-levels-card"><h3>🎁 מסלול תגמולים</h3><p>דרגה חדשה כל 10 שלבים. אוספים מתי שרוצים.</p>
+                <div id="lc-track-list"></div><button class="lc-btn alt" onclick="lcCloseTrack()">סגירה</button></div></div>
             <div id="lc-levels" class="lc-overlay lc-levels"><div class="lc-card lc-levels-card"><h3>בחירת שלב</h3><div id="lc-levels-grid"></div>
                 <button class="lc-btn alt" onclick="lcCloseLevels()">סגירה</button></div></div>
         </div>
@@ -390,6 +390,7 @@
             </div>
             <button class="lc-tool" onclick="lcRestart()" aria-label="התחל מחדש">⟲</button>
             <button class="lc-tool" onclick="lcOpenLevels()" aria-label="בחירת שלב">☰</button>
+            <button class="lc-tool lc-gift-btn" id="lc-gift-btn" onclick="lcOpenTrack()" aria-label="מסלול תגמולים">🎁</button>
         </div>
     </div>
 

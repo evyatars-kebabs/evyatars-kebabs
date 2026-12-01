@@ -6,8 +6,8 @@
 .lc-screen .hud-pill { padding: 4px 10px; flex: 1 1 0; justify-content: center; }
 .lc-tool { flex: none; min-width: 44px; padding: 9px 0; border-radius: 12px; border: 1px solid #5b3fc4; background: #1f1347; color: #e9e0ff; font-size: 1.1rem; font-weight: 700; cursor: pointer; }
 .lc-tool:active { transform: translateY(2px); }
-.lc-pad { display: grid; grid-template-columns: repeat(4, 38px); gap: 5px; }
-.lc-pad button { height: 38px; border-radius: 10px; border: 1px solid #5b3fc4; background: #2a1a63; color: #ffe27a; font-size: 1rem; cursor: pointer; }
+.lc-pad { display: grid; grid-template-columns: repeat(4, 34px); gap: 5px; }
+.lc-pad button { height: 36px; border-radius: 10px; border: 1px solid #5b3fc4; background: #2a1a63; color: #ffe27a; font-size: 1rem; cursor: pointer; }
 .lc-pad button:active { background: #4a2fb0; }
 .lc-overlay { position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center; background: rgba(10, 5, 28, .72); }
 .lc-overlay.open { display: flex; }
@@ -30,3 +30,16 @@
 .lc-lv.locked { opacity: .35; cursor: default; }
 .lc-screen .hud-pill span { direction: ltr; white-space: nowrap; }
 .lc-screen .hud-pill { white-space: nowrap; gap: 6px; }
+.lc-tool { position: relative; min-width: 40px !important; }
+.lc-gift-btn.ready { border-color: #ffd24a; animation: lcGift 1s ease-in-out infinite alternate; }
+.lc-gift-btn.ready::after { content: ''; position: absolute; top: -3px; right: -3px; width: 11px; height: 11px; border-radius: 50%; background: #ff4d4d; border: 2px solid #1f1347; }
+#lc-track-list { display: flex; flex-direction: column; gap: 6px; overflow-y: auto; max-height: 50vh; }
+.lc-tier { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: #2a1a63; border: 1px solid #5b3fc4; text-align: right; }
+.lc-tier.ready { border-color: #ffd24a; background: #3b2680; }
+.lc-tier.claimed { background: #2b5a3a; border-color: #5bd68a; }
+.lc-tier.locked { opacity: .55; }
+.lc-tier-ic { font-size: 1.5rem; }
+.lc-tier-t { flex: 1; display: flex; flex-direction: column; }
+.lc-tier-t small { color: #cbbdff; font-size: .75rem; }
+.lc-claim { padding: 7px 14px; border-radius: 999px; border: 0; font-weight: 800; font-size: .85rem; cursor: pointer; color: #1a1448; background: linear-gradient(180deg, #ffd24a, #ffa31a); }
+.lc-claim:disabled { background: rgba(255,255,255,.14); color: #cbbdff; cursor: default; }

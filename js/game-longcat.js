@@ -20,16 +20,21 @@ function lcLoad() {
     if (!s || typeof s !== 'object') s = {};
     s.unlocked = Math.max(1, Math.min(LC_LEVELS.length, s.unlocked | 0));
     s.solved = s.solved && typeof s.solved === 'object' ? s.solved : {};      // { שלב: מספר מהלכים הכי טוב }
-    s.rewards = s.rewards && typeof s.rewards === 'object' ? s.rewards : {};  // { שלב: 1 = זכיתם בתגמול }
+    s.claimed = s.claimed && typeof s.claimed === 'object' ? s.claimed : {};  // { שלב: 1 = התגמול נאסף }
     return (lcSave = s);
 }
 function lcPersist() { try { store.set(LC_KEY, JSON.stringify(lcSave)); } catch (e) { /* ignore */ } }
 const lcIsRewardLevel = n => n % LC_REWARD_EVERY === 0;
 
-/* תגמול: כרגע רק סימון. בהמשך יתווסף כאן התוכן עצמו (קוינס / סקין / מדבקה...) */
-function lcGrantReward(n) {
-    const s = lcLoad(); if (s.rewards[n]) return false;
-    s.rewards[n] = 1; lcPersist();
+/* מסלול תגמולים: דרגה לכל 10 שלבים. הדרגה נפתחת כשפותרים את שלב 10/20/..., ואוספים אותה מתי שרוצים (גם אחרי שהמשיכו הלאה).
+   כרגע האיסוף רק מסמן - התוכן עצמו (קוינס / סקין / מדבקה...) יתווסף כאן, ב-lcClaim */
+const lcTiers = () => Array.from({ length: Math.floor(LC_LEVELS.length / LC_REWARD_EVERY) }, (_, i) => (i + 1) * LC_REWARD_EVERY);
+const lcTierReady = n => !!lcLoad().solved[n] && !lcLoad().claimed[n];
+const lcReadyCount = () => lcTiers().filter(lcTierReady).length;
+function lcClaim(n) {
+    const s = lcLoad(); if (!s.solved[n] || s.claimed[n]) return false;
+    s.claimed[n] = 1; lcPersist();
+    sfx.win(); lcHud(); lcOpenTrack(); lcOpenLevelsRefresh();
     return true;
 }
 
@@ -132,7 +137,7 @@ function lcLoadLevel(n) {
     };
     lc.M = lcModel(lc.skin);
     document.getElementById('lc-win').classList.remove('open');
-    document.getElementById('lc-reward').classList.remove('open');
+    document.getElementById('lc-track').classList.remove('open');
     document.getElementById('lc-levels').classList.remove('open');
     lcResize(); lcHud();
 }
@@ -156,6 +161,7 @@ function lcHud() {
     document.getElementById('lc-level').textContent = lc.n + ' / ' + LC_LEVELS.length;
     document.getElementById('lc-moves').textContent = lc.hist.length;
     document.getElementById('lc-cover').textContent = lc.path.length + ' / ' + lc.L.free;
+    document.getElementById('lc-gift-btn').classList.toggle('ready', lcReadyCount() > 0);
 }
 
 /* מחשב את המשבצות שהדמות תעבור אם תחליק לכיוון d */
@@ -215,8 +221,7 @@ function lcWin() {
     const s = lcLoad(), n = lc.n, moves = lc.hist.length;
     if (!s.solved[n] || moves < s.solved[n]) s.solved[n] = moves;
     if (n < LC_LEVELS.length) s.unlocked = Math.max(s.unlocked, n + 1);
-    let reward = false;
-    if (lcIsRewardLevel(n)) reward = lcGrantReward(n);
+    const tier = lcIsRewardLevel(n);
     lcPersist();
     sfx.win();
     for (let i = 0; i < 46; i++) {
@@ -225,24 +230,36 @@ function lcWin() {
     }
     setTimeout(() => {
         if (!lc || lc.n !== n || !lc.won) return;
-        if (reward) {
-            document.getElementById('lc-reward-n').textContent = n;
-            document.getElementById('lc-reward').classList.add('open');
-        } else lcShowWin();
+        lcShowWin(tier);
+
     }, 850);
     lcHud();
 }
-function lcShowWin() {
+function lcShowWin(tier) {
     const last = lc.n >= LC_LEVELS.length;
     document.getElementById('lc-win-title').textContent = last ? '🏆 סיימתם את כל 100 השלבים!' : 'שלב ' + lc.n + ' הושלם!';
-    document.getElementById('lc-win-sub').textContent = lc.hist.length + ' מהלכים';
+    document.getElementById('lc-win-sub').textContent = lc.hist.length + ' מהלכים' + (tier && !lcLoad().claimed[lc.n] ? ' · 🎁 דרגת תגמול נפתחה!' : '');
     document.getElementById('lc-win-next').style.display = last ? 'none' : '';
     document.getElementById('lc-win').classList.add('open');
 }
-function lcRewardClose() {
-    document.getElementById('lc-reward').classList.remove('open');
-    sfx.tap(); lcShowWin();
+/* מסלול התגמולים */
+function lcOpenTrack() {
+    if (!lc || lc.moving) return;
+    const s = lcLoad(), box = document.getElementById('lc-track-list'); box.innerHTML = '';
+    for (const n of lcTiers()) {
+        const st = s.claimed[n] ? 'claimed' : s.solved[n] ? 'ready' : 'locked';
+        const row = document.createElement('div'); row.className = 'lc-tier ' + st;
+        row.innerHTML = '<span class="lc-tier-ic">' + (st === 'claimed' ? '✅' : '🎁') + '</span><span class="lc-tier-t"><b>דרגה ' + (n / LC_REWARD_EVERY) + '</b><small>' +
+            (st === 'locked' ? 'פתרו את שלב ' + n : 'שלב ' + n + ' הושלם') + '</small></span>';
+        const b = document.createElement('button'); b.className = 'lc-claim';
+        b.textContent = st === 'claimed' ? 'נאסף' : st === 'ready' ? 'איסוף' : '🔒'; b.disabled = st !== 'ready';
+        b.onclick = () => lcClaim(n); row.appendChild(b); box.appendChild(row);
+    }
+    document.getElementById('lc-track').classList.add('open');
+    const r = box.querySelector('.ready'); if (r) r.scrollIntoView({ block: 'center' });
 }
+function lcCloseTrack() { document.getElementById('lc-track').classList.remove('open'); }
+function lcOpenLevelsRefresh() { if (document.getElementById('lc-levels').classList.contains('open')) lcOpenLevels(); }
 function lcNext() { if (lc.n < LC_LEVELS.length) { sfx.tap(); lcLoadLevel(lc.n + 1); } }
 
 /* בורר שלבים */
@@ -254,7 +271,7 @@ function lcOpenLevels() {
         const b = document.createElement('button');
         const locked = n > s.unlocked, rw = lcIsRewardLevel(n);
         b.className = 'lc-lv' + (locked ? ' locked' : '') + (s.solved[n] ? ' done' : '') + (rw ? ' reward' : '') + (n === lc.n ? ' cur' : '');
-        b.innerHTML = '<b>' + n + '</b>' + (rw ? '<i>' + (s.rewards[n] ? '✅' : '🎁') + '</i>' : (s.solved[n] ? '<i>✓</i>' : ''));
+        b.innerHTML = '<b>' + n + '</b>' + (rw ? '<i>' + (s.claimed[n] ? '✅' : s.solved[n] ? '🎁' : '🔒') + '</i>' : (s.solved[n] ? '<i>✓</i>' : ''));
         b.disabled = locked;
         b.onclick = () => { sfx.tap(); lcLoadLevel(n); };
         box.appendChild(b);
