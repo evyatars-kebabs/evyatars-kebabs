@@ -8,14 +8,14 @@
 const LC_KEY = 'kebab_lc';
 const LC_HIT_SRC = 'audio/huss-hit.mp3';
 const LC_DIRS = [[0, -1], [1, 0], [0, 1], [-1, 0]];           // למעלה, ימינה, למטה, שמאלה
-const LC_STEP_MS = 58;                                         // מצב רגיל: כמה זמן לוקח לחצות משבצת אחת
+const LC_STEP_MS = 36;                                         // מצב רגיל: כמה זמן לוקח לחצות משבצת אחת
 const LC_SLIDE_KEY = 'kebab_lc_slide';
 /* מצב החלקה (אפשרות, פעיל כברירת מחדל): הדמות מאיצה כמו על קרח ופוגעת בקיר במהירות; כבוי = תנועה במהירות קבועה */
 const lcSlideOn = () => store.get(LC_SLIDE_KEY) !== '0';
 function lcMoveProg(m) {                                       // כמה משבצות כבר נחצו (מספר שבור)
     const n = m.cells.length, ms = (lc.t - m.t0) * 1000;
     if (!lcSlideOn()) return Math.min(n, ms / LC_STEP_MS);
-    const T = 110 + n * 36, x = Math.min(1, ms / T);
+    const T = 65 + n * 20, x = Math.min(1, ms / T);
     return n * (x * x * (1.6 - 0.6 * x));                      // האצה קלה: מתחיל לאט ומסיים מהר
 }
 function lcToggleSlide() {
@@ -319,7 +319,8 @@ function lcSlide(d) {
     return cells;
 }
 function lcMove(d) {
-    if (!lc || lc.won || lc.moving || lc.locked) return;
+    if (!lc || lc.won || lc.locked) return;
+    if (lc.moving) { lc.queued = d; return; }                  // החלקה בעיצומה: זוכרים את המהלך הבא ומבצעים ברגע שהיא נגמרת
     const cells = lcSlide(d);
     lc.dir = d;
     if (!cells.length) { lcBump(d, 0); return; }              // חסום מיד: רק מכה בקיר
@@ -344,7 +345,8 @@ function lcFinishMove() {
     for (const c of m.cells) lc.path.push(c);
     lcBump(m.d, m.cells.length);
     lcHud();
-    if (lc.path.length === lc.L.free) lcWin();
+    if (lc.path.length === lc.L.free) { lc.queued = null; lcWin(); }
+    else if (lc.queued != null) { const q = lc.queued; lc.queued = null; lcMove(q); }
 }
 function lcUndo() {
     if (!lc || lc.won || lc.moving || !lc.hist.length) return;
@@ -374,7 +376,7 @@ function lcWin() {
         if (!lc || lc.n !== n || !lc.won) return;
         lcShowWin(tier);
 
-    }, 850);
+    }, 600);
     lcHud();
 }
 function lcShowWin(tier) {
@@ -438,12 +440,13 @@ function lcBindInput() {
     const cv = document.getElementById('lc-wrap');
     let sx = 0, sy = 0, sid = null;
     cv.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; sid = e.pointerId; lcAudio(); });
-    cv.addEventListener('pointerup', e => {
-        if (sid !== e.pointerId) return; sid = null;
+    const swipe = e => {                                          // מגיבים ברגע שהאצבע עברה את הסף - לא מחכים לשחרור
+        if (sid !== e.pointerId) return;
         const dx = e.clientX - sx, dy = e.clientY - sy;
-        if (Math.max(Math.abs(dx), Math.abs(dy)) < 24) return;
-        lcMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
-    });
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < 16) return;
+        sid = null; lcMove(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : (dy > 0 ? 2 : 0));
+    };
+    cv.addEventListener('pointermove', swipe); cv.addEventListener('pointerup', swipe);
     cv.addEventListener('pointercancel', () => { sid = null; });
     document.querySelectorAll('#screen-lc .lc-pad button').forEach(b => b.addEventListener('click', () => lcMove(+b.dataset.d)));
     window.addEventListener('keydown', e => {
