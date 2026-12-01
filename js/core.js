@@ -873,6 +873,7 @@ const firebaseConfig = {
     }
 
     function renderAccountUI() {
+        if (typeof updateIdButton === 'function') updateIdButton();
         const box = document.getElementById('account-box');
         if (!box) return;
         box.innerHTML = '';
@@ -882,11 +883,6 @@ const firebaseConfig = {
             const sync = add('div', 'account-sync'); sync.id = 'account-sync';
             setSyncState(syncState);
             add('div', 'account-text', 'המטבעות, הסקינים והשיאים שלך נשמרים בחשבון. אפשר להתחבר איתו מכל מכשיר.');
-            if (isHiddenUsername(store.get(ACCOUNT_KEY))) {         // החשבון הזה מוסתר מהטבלאות: מציגים את מזהה הטבלאות (להוספה ל-LB_HIDDEN_IDS)
-                const idb = add('button', 'btn secondary', 'מזהה טבלאות (לחצו להעתקה): ' + playerId);
-                idb.style.cssText = 'font-size:.7rem;word-break:break-all;direction:ltr;';
-                idb.onclick = () => { try { navigator.clipboard.writeText(playerId); } catch (e) { /* ignore */ } showToast('המזהה הועתק'); };
-            }
             const out = add('button', 'btn secondary', 'התנתקות');
             out.onclick = accountLogout;
             return;
@@ -914,6 +910,29 @@ const firebaseConfig = {
         add('div', 'account-msg').id = 'account-msg';
     }
     renderAccountUI();
+
+    /* כפתור זעיר בפינה השמאלית העליונה: מעתיק את מזהה הטבלאות של החשבון (בלי להציג אותו).
+       מופיע רק כשמחוברים עם שם משתמש שברשימת המוסתרים (js/name-filter.js) - המזהה מוסיפים ל-LB_HIDDEN_IDS */
+    function updateIdButton() {
+        let b = document.getElementById('lb-id-btn');
+        const show = isHiddenUsername(store.get(ACCOUNT_KEY));
+        if (!show) { if (b) b.remove(); return; }
+        if (b) return;
+        b = document.createElement('button');
+        b.id = 'lb-id-btn'; b.setAttribute('aria-label', 'העתקת מזהה טבלאות'); b.textContent = '⧉';
+        b.style.cssText = 'position:fixed;top:4px;left:4px;z-index:2147483000;width:22px;height:22px;padding:0;border-radius:6px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:rgba(255,255,255,.7);font-size:12px;line-height:1;opacity:.55;cursor:pointer;';
+        b.onclick = () => {
+            const id = playerId;
+            const done = () => showToast('המזהה הועתק');
+            try { navigator.clipboard.writeText(id).then(done, () => { lbCopyFallback(id); done(); }); } catch (e) { lbCopyFallback(id); done(); }
+        };
+        document.body.appendChild(b);
+    }
+    function lbCopyFallback(text) {
+        const t = document.createElement('textarea'); t.value = text; t.style.cssText = 'position:fixed;opacity:0;';
+        document.body.appendChild(t); t.select(); try { document.execCommand('copy'); } catch (e) { /* ignore */ } t.remove();
+    }
+    updateIdButton();
 
 
 	/* --- חיפוש שחקן בטבלה לפי שם --- */
