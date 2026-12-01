@@ -362,7 +362,7 @@ function renderXpProfile() {
     const fl = xpEl('div', 'xp-frames');
     const frames = [[1, '', 'בלי']].concat(XP_FRAMES);
     if (typeof mstAllMaster === 'function') frames.push([0, MST_FRAME, 'מאסטר']);
-    frames.push([0, HUSS_FRAME, 'HUSS']);
+    if (typeof lcHussUnlocked === 'function' && lcHussUnlocked('frame')) frames.push([0, HUSS_FRAME, 'HUSS']);       // מסגרת HUSS מוצגת רק אחרי שנפתחה
     frames.forEach(([lv, id, name]) => {
         const open = id === 'master' ? mstAllMaster() : id === HUSS_FRAME ? (typeof lcHussUnlocked === 'function' && lcHussUnlocked('frame')) : lv <= l.lvl;
         const c = xpEl('button', 'xp-frame-pick' + ((st.frame || '') === id ? ' on' : '') + (open ? '' : ' locked'));
