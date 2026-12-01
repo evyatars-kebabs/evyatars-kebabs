@@ -482,7 +482,9 @@ const hpModels = {};
 const HP_SKIN_COLORS = {
     dosus:         { body: '#16161c', belly: '#f2f2f2', pants: '#101014' },     // חליפה שחורה וחולצה לבנה
     dosus_cheddar: { body: '#e8952a', belly: '#ffd27a', pants: '#a8601a' },     // גבינה
-    olivia:        { body: '#17171c', belly: '#e2ae86', pants: '#101014' }      // וסט שחור עם מחשוף, מכנסיים שחורים
+    olivia:        { body: '#17171c', belly: '#e2ae86', pants: '#101014' },     // וסט שחור עם מחשוף, מכנסיים שחורים
+    eyal_shani:         { body: '#f4f4f7', belly: '#ffffff', pants: '#34343c' },   // מעיל שף לבן ומכנסיים כהים
+    eyal_shani_diamond: { body: '#eafaff', belly: '#ffffff', pants: '#4a6a82' }
 };
 // סקין שהציור שלו הוא דמות שלמה (עם ידיים משלה) - כל הציור הוא הגוף, ומוסיפים רק רגליים
 const hpWhole = sk => sk.id === 'shluk' || sk.variantOf === 'shluk';

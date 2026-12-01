@@ -1,6 +1,6 @@
 /* ============================================================
    מהדורה מיוחדת: אייל שני ואייל גולן (נפתחים עם קוד, ראו REDEEM_CODES ב-ui.js).
-   מבוססים על תמונות עיתונות שלהם: שני - שיער אפור פרוע, משקפיים עגולים עבים, זקן קצר אפור, פולו פסים;
+   מבוססים על תמונות עיתונות שלהם: שני - שיער אפור פרוע, משקפיים עגולים עבים, זקן קצר אפור, מעיל שף;
    גולן - ראש מגולח, זקן קצר מלוח, חיוך רחב, חליפה כחולה כהה וחולצה לבנה פתוחה עם שרשרת זהב.
    ============================================================ */
 function skGoldChain(c, sk) {                              // שרשרת זהב דקה על הצוואר (בגרסת היהלום - פלטינה)
@@ -102,7 +102,7 @@ function skGolanExtra(c, sk, st) { skGoldChain(c, sk); if (sk.diamond) skDiamond
 SV_SKINS.push(
     { id: 'eyal_shani', name: 'אייל שני', rarity: 6, tone: '#dcb596', hair: { style: 'bald' }, brow: '#4a4b50', extra: skShaniExtra,
       glasses: { type: 'bold', color: '#2a1a10' }, lips: '#b86f5f',
-      outfit: { base: '#7f9db0', pattern: 'stripes', trim: '#7a1226', collar: 'crew' } },
+      outfit: { base: '#f4f4f7', apron: true, collar: 'bandana', bandana: '#1f3a6a' } },
     { id: 'eyal_golan', name: 'אייל גולן', rarity: 6, tone: '#c8935f', hair: { style: 'bald' }, brow: '#4a3220', lips: '#a8604a',
       beard: { style: 'stubble', color: '#6a6762' }, outfit: { base: '#14213d', pattern: 'vest', under: '#f4f4f7', collar: 'v' }, extra: skGolanExtra }
 );
@@ -112,7 +112,7 @@ SV_SKINS.push(
     const dia = { diamond: true, aura: { color: '#8fe3ff', alpha: 0.5, rings: true }, fx: { type: 'sparkles', count: 22, speed: 0.45 } };
     const shani = SV_SKINS.find(x => x.id === 'eyal_shani'), golan = SV_SKINS.find(x => x.id === 'eyal_golan');
     SV_SKINS.push(Object.assign({}, shani, dia, { id: 'eyal_shani_diamond', name: 'אייל שני - יהלום', variantOf: 'eyal_shani', tone: '#c4efff', brow: '#3a86b0',
-        glasses: { type: 'bold', color: '#12405c' }, lips: '#5aa6cc', outfit: { base: '#5fcaff', pattern: 'stripes', trim: '#f2fdff', collar: 'crew' } }));
+        glasses: { type: 'bold', color: '#12405c' }, lips: '#5aa6cc', outfit: { base: '#eafaff', apron: true, collar: 'bandana', bandana: '#3fb8f0' } }));
     SV_SKINS.push(Object.assign({}, golan, dia, { id: 'eyal_golan_diamond', name: 'אייל גולן - יהלום', variantOf: 'eyal_golan', tone: '#bfeeff', brow: '#2f7fa8', lips: '#5aa6cc',
         beard: { style: 'stubble', color: '#5fb0d8' }, outfit: { base: '#3fb0ee', pattern: 'vest', under: '#f6feff', collar: 'v' } }));
     SKIN_GROUPS.eyal_shani = [{ id: 'eyal_shani', label: 'רגיל' }, { id: 'eyal_shani_diamond', label: '💎 יהלום' }];
