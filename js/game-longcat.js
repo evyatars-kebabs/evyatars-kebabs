@@ -260,7 +260,7 @@ function lcTutDraw() {
     for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
         const px = ox + x * cell, py = oy + y * cell;
         if (wall(x, y)) lcDrawWall(c, px, py, cell);
-        else { c.fillStyle = (x + y) % 2 ? '#c4161c' : '#d81f26'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
+        else { c.fillStyle = (x + y) % 2 ? '#d4a017' : '#e8b828'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
     }
     const pts = trail.map(q => [ox + (q[0] + 0.5) * cell, oy + (q[1] + 0.5) * cell]);
     const M = lc ? lc.M : lcModel(getEquippedSkinId());
@@ -605,9 +605,9 @@ function lcDrawBoard(c, w, h) {
         if (L.wall[i]) {                                                // קיר: בלוק שחור מוצק (עם קו מתאר עדין כדי שיבלוט מהרקע)
             lcDrawWall(c, px, py, cell);
         } else {                                                        // לוח אדום (נצבע כהה יותר כשעוברים עליו)
-            c.fillStyle = (x + y) % 2 ? '#c4161c' : '#d81f26'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
-            if (covered.has(i)) { c.fillStyle = 'rgba(60,0,0,.32)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
-            else { c.fillStyle = 'rgba(255,255,255,.4)'; c.beginPath(); c.arc(px + cell / 2, py + cell / 2, cell * 0.06, 0, 7); c.fill(); }   // נקודה = עוד לא כוסתה
+            c.fillStyle = (x + y) % 2 ? '#d4a017' : '#e8b828'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2);
+            if (covered.has(i)) { c.fillStyle = 'rgba(80,45,0,.34)'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
+            else { c.fillStyle = 'rgba(110,70,0,.45)'; c.beginPath(); c.arc(px + cell / 2, py + cell / 2, cell * 0.06, 0, 7); c.fill(); }   // נקודה = עוד לא כוסתה
         }
     }
 }
