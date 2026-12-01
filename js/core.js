@@ -489,13 +489,15 @@ const firebaseConfig = {
         };
 
         const render = rows => {
+            // שחקנים מוסתרים (js/name-filter.js) לא מוצגים - גם שורה שנוספה מקומית לשמירה במטמון אחרי שיא חדש
+            if (rows.some(r => isHiddenPlayer(r.name))) { rows = rows.filter(r => !isHiddenPlayer(r.name)); lbSortRows(rows); }
             container.innerHTML = '';
             const frag = document.createDocumentFragment();
             const q = lbSearchQuery();
 
             const myIdx = rows.findIndex(r => r.id === playerId);
             const myBest = parseInt(store.get(LB_LOCAL_KEY[collectionName])) || 0;
-            if (!q.norm && (myIdx >= 0 || myBest > 0)) {
+            if (!q.norm && !isHiddenPlayer(playerName) && (myIdx >= 0 || myBest > 0)) {
                 const me = document.createElement('li');
                 me.className = 'lb-me';
                 const a = document.createElement('span');
