@@ -179,6 +179,81 @@ function lcDrawChar(c, pts, o) {
     c.restore();
 }
 
+/* ---------- הדרכה: מוצגת בפעם הראשונה (וכפתור ❓ מפעיל אותה שוב) ----------
+   אנימציה קטנה של המשחק עצמו (שלב של 10 משבצות שנפתר ב-4 החלקות) ומתחתיה הסבר בארבעה שלבים */
+const LC_TUT_KEY = 'kebab_lc_tut';
+const LC_TUT = [
+    { t: '🏀 החליקו!', b: 'החליקו עם האצבע (או חיצים / WASD). הדמות מחליקה עד שהיא פוגעת בקיר ואומרת HUSS!' },
+    { t: '🧱 הגוף נשאר', b: 'הגוף נשאר על הלוח, והדמות נעצרת גם כשהיא פוגעת בגוף של עצמה.' },
+    { t: '🎯 המטרה', b: 'לכסות את כל המשבצות האדומות. נתקעתם? ↩ מבטל מהלך, ⟲ מתחיל את השלב מחדש.' },
+    { t: '🎁 תגמולים', b: 'כל 10 שלבים נפתחת דרגה במסלול התגמולים: קוינס, XP, ואפילו כלב HUSS וילד HUSS.' }
+];
+const LC_DEMO = { rows: ['....', '.##.', 'C...'], moves: [[1, 0], [0, -1], [-1, 0], [0, 1]] };
+let lcTut = null;
+function lcTutOpen(force) {
+    if (!force && store.get(LC_TUT_KEY)) return;
+    lcTut = { step: 0, t: 0, last: performance.now(), raf: 0 };
+    if (lc) lc.locked = true;
+    document.getElementById('lc-tut').classList.add('open');
+    lcTutShow();
+    const loop = now => { if (!lcTut) return; lcTut.t += Math.min(0.05, (now - lcTut.last) / 1000); lcTut.last = now; lcTutDraw(); lcTut.raf = requestAnimationFrame(loop); };
+    lcTut.raf = requestAnimationFrame(loop);
+}
+function lcTutShow() {
+    const st = LC_TUT[lcTut.step];
+    document.getElementById('lc-tut-title').textContent = st.t;
+    document.getElementById('lc-tut-text').textContent = st.b;
+    document.getElementById('lc-tut-dots').innerHTML = LC_TUT.map((_, i) => '<i class="' + (i === lcTut.step ? 'on' : '') + '"></i>').join('');
+    const last = lcTut.step === LC_TUT.length - 1;
+    document.getElementById('lc-tut-next').textContent = last ? 'יאללה, משחקים!' : 'הבא';
+    document.getElementById('lc-tut-skip').style.display = last ? 'none' : '';
+}
+function lcTutNext() { sfx.tap(); if (lcTut.step >= LC_TUT.length - 1) lcTutClose(); else { lcTut.step++; lcTutShow(); } }
+function lcTutClose() {
+    if (lcTut) cancelAnimationFrame(lcTut.raf);
+    lcTut = null; store.set(LC_TUT_KEY, '1');
+    document.getElementById('lc-tut').classList.remove('open');
+    if (lc) lc.locked = false;
+}
+function lcTutDraw() {
+    const cv = document.getElementById('lc-tut-cv'), c = cv.getContext('2d'), W = cv.width, H = cv.height, t = lcTut.t;
+    lcDrawBg(c, W, H, t);
+    const rows = LC_DEMO.rows, gw = rows[0].length, gh = rows.length, cell = 62, ox = Math.round((W - gw * cell) / 2), oy = Math.round((H - gh * cell) / 2) + 6;
+    // תסריט: כל החלקה לוקחת 0.7 שניות + 0.6 שניות עצירה; אחרי הכול - הפסקה קצרה ומתחילים מחדש
+    const SEG = 1.3, total = LC_DEMO.moves.length * SEG + 1.6, tt = t % total;
+    const seg = Math.min(LC_DEMO.moves.length, Math.floor(tt / SEG)), p = Math.min(1, (tt - seg * SEG) / 0.7);
+    const wall = (x, y) => rows[y][x] === '#';
+    let pos = [0, 2]; const trail = [[0, 2]];
+    for (let i = 0; i < Math.min(seg + 1, LC_DEMO.moves.length); i++) {
+        const [dx, dy] = LC_DEMO.moves[i]; let [x, y] = pos; const cells = [];
+        for (;;) { const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= gw || ny >= gh || wall(nx, ny) || trail.some(q => q[0] === nx && q[1] === ny)) break; x = nx; y = ny; cells.push([x, y]); }
+        if (i < seg) { cells.forEach(q => trail.push(q)); pos = [x, y]; }
+        else if (seg < LC_DEMO.moves.length) { const k = p * p * (1.6 - 0.6 * p) * cells.length, w = Math.floor(k); for (let j = 0; j < w; j++) trail.push(cells[j]); if (w < cells.length) { const a = trail[trail.length - 1], b = cells[w], f = k - w; trail.push([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); } else pos = [x, y]; }
+    }
+    // לוח
+    for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+        const px = ox + x * cell, py = oy + y * cell;
+        if (wall(x, y)) { c.fillStyle = '#0b0b0d'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); c.strokeStyle = '#2a2a30'; c.lineWidth = 1.5; c.strokeRect(px + 1.5, py + 1.5, cell - 3, cell - 3); }
+        else { c.fillStyle = (x + y) % 2 ? '#c4161c' : '#d81f26'; c.fillRect(px + 1, py + 1, cell - 2, cell - 2); }
+    }
+    const pts = trail.map(q => [ox + (q[0] + 0.5) * cell, oy + (q[1] + 0.5) * cell]);
+    const M = lc ? lc.M : lcModel(getEquippedSkinId());
+    const stopped = seg < LC_DEMO.moves.length && p >= 1;
+    lcDrawChar(c, pts, { M, cell, t, dir: seg < LC_DEMO.moves.length ? lcDirOf(LC_DEMO.moves[seg]) : 2, squash: stopped ? Math.max(0, 1 - (tt - seg * SEG - 0.7) * 5) : 0 });
+    if (stopped && tt - seg * SEG - 0.7 < 0.5) {                          // HUSS! בכל פגיעה
+        const e = pts[pts.length - 1], d = LC_DIRS[lcDirOf(LC_DEMO.moves[seg])], a = (tt - seg * SEG - 0.7) / 0.5;
+        c.globalAlpha = 1 - a; c.textAlign = 'center'; c.font = '900 22px "Secular One", Rubik, sans-serif'; c.lineWidth = 4; c.strokeStyle = '#2a1458'; c.fillStyle = '#ffe27a';
+        const tx = e[0] + d[0] * cell * 0.9, ty = e[1] + d[1] * cell * 0.9 - a * 14; c.strokeText('HUSS!', tx, ty); c.fillText('HUSS!', tx, ty); c.globalAlpha = 1;
+    }
+    if (seg >= LC_DEMO.moves.length) { c.textAlign = 'center'; c.font = '900 26px "Secular One", Rubik, sans-serif'; c.fillStyle = '#ffe27a'; c.strokeStyle = '#2a1458'; c.lineWidth = 5; c.strokeText('✓ כל הלוח מכוסה!', W / 2, 34); c.fillText('✓ כל הלוח מכוסה!', W / 2, 34); }
+    // יד שמחליקה (בהחלקה הראשונה)
+    if (lcTut.step === 0 && seg < LC_DEMO.moves.length && tt - seg * SEG < 0.7) {
+        const d = LC_DEMO.moves[seg], q = p, hx = W / 2 + d[0] * (q - 0.5) * 120, hy = H - 40 + d[1] * (q - 0.5) * 120;
+        c.globalAlpha = 0.9; c.font = '34px sans-serif'; c.textAlign = 'center'; c.fillText('👆', hx, hy); c.globalAlpha = 1;
+    }
+}
+const lcDirOf = m => m[1] < 0 ? 0 : m[0] > 0 ? 1 : m[1] > 0 ? 2 : 3;
+
 /* ---------- משחק ---------- */
 function lcCell(i) { return [i % lc.L.W, (i / lc.L.W) | 0]; }
 function lcCenter(i) { const [x, y] = lcCell(i); return [lc.ox + (x + 0.5) * lc.cell, lc.oy + (y + 0.5) * lc.cell]; }
@@ -188,7 +263,8 @@ function startLongcatGame(level) {
     const s = lcLoad();
     lcAudio();
     lcLoadLevel(level || Math.min(s.unlocked, LC_LEVELS.length));
-    lcBindInput(); lcSlideBtn();
+    lcBindInput();
+    setTimeout(() => { if (lc && !lc.won) lcTutOpen(false); }, 350); lcSlideBtn();
     cancelAnimationFrame(lcRaf);
     lc.last = performance.now();
     lcRaf = requestAnimationFrame(lcLoop);
@@ -207,7 +283,7 @@ function lcLoadLevel(n) {
     document.getElementById('lc-levels').classList.remove('open');
     lcResize(); lcHud();
 }
-function lcStop() { cancelAnimationFrame(lcRaf); lcRaf = 0; if (lc) lc.running = false; }
+function lcStop() { cancelAnimationFrame(lcRaf); lcRaf = 0; if (lc) lc.running = false; if (lcTut) { cancelAnimationFrame(lcTut.raf); lcTut = null; document.getElementById('lc-tut').classList.remove('open'); } }
 
 function lcResize() {
     const wrap = document.getElementById('lc-wrap'), cv = document.getElementById('lc-canvas');

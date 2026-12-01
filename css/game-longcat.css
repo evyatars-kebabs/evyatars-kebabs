@@ -49,3 +49,10 @@
 .lc-slide-btn.on { border-color: #5bd6ff; color: #bdeeff; }
 .lc-tier-ic { width: 48px; text-align: center; flex: none; }
 .lc-tier.skin { border-color: #ffd24a; }
+.lc-help-btn { position: absolute; top: 8px; right: 8px; z-index: 3; width: 30px; height: 30px; border-radius: 50%; border: 1px solid #5b3fc4; background: rgba(31,19,71,.85); color: #ffe27a; font-size: .9rem; cursor: pointer; padding: 0; }
+.lc-tut-card { width: min(320px, 92%); }
+#lc-tut-cv { width: 100%; height: auto; border-radius: 12px; background: #070b24; display: block; }
+.lc-tut-dots { display: flex; gap: 6px; justify-content: center; }
+.lc-tut-dots i { width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.25); }
+.lc-tut-dots i.on { background: #ffd24a; }
+#lc-tut { z-index: 6; }

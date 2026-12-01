@@ -375,6 +375,11 @@
         </div>
         <div id="lc-wrap"><canvas id="lc-canvas"></canvas>
             <button class="lc-slide-btn" id="lc-slide-btn" onclick="lcToggleSlide()" aria-label="מצב החלקה"></button>
+            <button class="lc-help-btn" onclick="lcTutOpen(true)" aria-label="הדרכה">❓</button>
+            <div id="lc-tut" class="lc-overlay"><div class="lc-card lc-tut-card"><canvas id="lc-tut-cv" width="460" height="300"></canvas>
+                <h3 id="lc-tut-title"></h3><p id="lc-tut-text"></p><div class="lc-tut-dots" id="lc-tut-dots"></div>
+                <button class="lc-btn" id="lc-tut-next" onclick="lcTutNext()">הבא</button>
+                <button class="lc-btn alt" id="lc-tut-skip" onclick="lcTutClose()">דלגו</button></div></div>
             <div id="lc-win" class="lc-overlay"><div class="lc-card"><h3 id="lc-win-title"></h3><p id="lc-win-sub"></p>
                 <button class="lc-btn" id="lc-win-next" onclick="lcNext()">לשלב הבא ◀</button>
                 <button class="lc-btn alt" onclick="lcRestart()">שחקו שוב</button>
