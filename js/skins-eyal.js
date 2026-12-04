@@ -118,3 +118,32 @@ SV_SKINS.push(
     SKIN_GROUPS.eyal_shani = [{ id: 'eyal_shani', label: 'רגיל' }, { id: 'eyal_shani_diamond', label: '💎 יהלום' }];
     SKIN_GROUPS.eyal_golan = [{ id: 'eyal_golan', label: 'רגיל' }, { id: 'eyal_golan_diamond', label: '💎 יהלום' }];
 })();
+
+/* ============================================================
+   טום פרל הזהב - פסל זהב נוצץ: כל הדמות מזהב מבריק (עור, שיער, שפתיים), חזה חשוף, חיוך רחב והשתקפויות מתכת.
+   נפתח עם הקוד GOLDENTOM1 (REDEEM_CODES ב-ui.js)
+   ============================================================ */
+function skGoldShine(c, sk, st) {
+    const rnd = n => { const x = Math.sin(n * 61.7 + 3.3) * 43758.5453; return x - Math.floor(x); };
+    c.save(); c.beginPath(); c.ellipse(0, -34, 88, 94, 0, 0, 7); c.clip();
+    const rim = c.createRadialGradient(-12, -48, 30, 0, -34, 104);                                  // עומק: קצוות כהים יותר
+    rim.addColorStop(0, 'rgba(255,230,120,0)'); rim.addColorStop(1, 'rgba(120,70,0,.5)');
+    c.fillStyle = rim; c.fillRect(-100, -140, 200, 200);
+    const spots = [[-34, -92, 34, .6], [38, -70, 22, .4], [-52, -30, 20, .35], [46, -8, 26, .32], [8, 38, 22, .3], [-20, -60, 14, .5]];   // כתמי ברק
+    spots.forEach(([x, y, r, a]) => { const g = c.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, 'rgba(255,252,220,' + a + ')'); g.addColorStop(1, 'rgba(255,240,150,0)'); c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2); });
+    c.strokeStyle = 'rgba(255,250,215,.55)'; c.lineWidth = 5; c.lineCap = 'round';                   // פס ברק לאורך האף והמצח
+    c.beginPath(); c.moveTo(-6, -94); c.quadraticCurveTo(-12, -62, -4, -36); c.stroke();
+    c.strokeStyle = 'rgba(150,90,0,.35)'; c.lineWidth = 2.4;                                         // קמטי חיוך מתכתיים
+    for (const sd of [-1, 1]) { c.beginPath(); c.moveTo(sd * 22, -14); c.quadraticCurveTo(sd * 40, 0, sd * 46, 22); c.stroke(); }
+    c.restore();
+    for (let i = 0; i < 5; i++) {                                                                    // ניצנוצים
+        const tw = 0.5 + 0.5 * Math.sin(st.t * 3 + i * 2.1), x = -90 + rnd(i + 20) * 180, y = -150 + rnd(i + 50) * 180;
+        c.save(); c.globalAlpha = tw; c.translate(x, y); c.scale(0.6 + tw * 0.6, 0.6 + tw * 0.6);
+        c.fillStyle = '#fffbe0'; c.beginPath(); c.moveTo(0, -9); c.quadraticCurveTo(0, 0, 9, 0); c.quadraticCurveTo(0, 0, 0, 9); c.quadraticCurveTo(0, 0, -9, 0); c.quadraticCurveTo(0, 0, 0, -9); c.fill(); c.restore();
+    }
+}
+SV_SKINS.push(
+    { id: 'tom_pearl_gold', name: 'טום פרל הזהב', rarity: 6, tone: '#e9b524', hair: { style: 'short', color: '#c58a0e' }, brow: '#a3700a', lips: '#c98d12',
+      eyes: { iris: '#5a3a06' }, outfit: { base: '#dcaa1c', collar: 'none' }, aura: { color: '#ffd23d', alpha: 0.5, rings: true },
+      fx: { type: 'sparkles', count: 20, speed: 0.4 }, extra: skGoldShine }
+);
