@@ -412,8 +412,12 @@ function hussEnd() {                                                  // האי�
 }
 function hussTick() {
     if (!hussActive()) { hussEnd(); return; }
-    const t = hussCountdownText();
-    for (const id of ['huss-countdown', 'lc-countdown']) { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; }
+    const t = hussCountdownText(), on = hussCounting();
+    for (const id of ['huss-countdown', 'lc-countdown']) {
+        const el = document.getElementById(id); if (!el) continue;
+        if (el.textContent !== t) el.textContent = t;
+        const box = el.closest('.huss-countdown, .lc-countdown'); if (box) box.style.display = on ? '' : 'none';      // לפני תחילת הספירה - מוסתר
+    }
 }
 hussTick();
 setInterval(hussTick, 1000);
