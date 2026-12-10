@@ -12,7 +12,8 @@ const HuTheme = (() => {
     const muted = () => typeof sfx !== 'undefined' && sfx.isMuted();
     // המוזיקה מתחילה רק אחרי שצפו בפתיח (event-huss.js מסמן את זה כשהוא נסגר)
     const seen = () => { try { return localStorage.getItem('kebab_huss_intro') === '1'; } catch (e) { return false; } };
-    const canPlay = () => unlocked && seen() && !muted() && !document.hidden && !failed;
+    const eventOn = () => typeof hussActive !== 'function' || hussActive();            // אחרי סוף האירוע אין יותר מוזיקה
+    const canPlay = () => unlocked && seen() && eventOn() && !muted() && !document.hidden && !failed;
     const wanted = () => canPlay() && !held;
     let nextOffset = null;                                  // איפה להתחיל בפעם הבאה (כשממשיכים מנגן אחר)
     const inLoop = p => (p >= LOOP[0] && p < LOOP[1]) ? p : LOOP[0] + ((((p - LOOP[0]) % (LOOP[1] - LOOP[0])) + (LOOP[1] - LOOP[0])) % (LOOP[1] - LOOP[0]));
@@ -80,6 +81,7 @@ const HuTheme = (() => {
                 return true;
             } catch (e) { src = null; gain = null; return false; }
         },
+        refresh: () => sync(),
         state: () => ({ playing: !!src, unlocked, muted: muted(), held, failed, ctx: ctx ? ctx.state : null, vol: gain ? +gain.gain.value.toFixed(2) : null })
     };
 })();

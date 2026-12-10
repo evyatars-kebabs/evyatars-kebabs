@@ -89,6 +89,7 @@
             <div class="huss-card-body">
                 <h3>אירוע HUSS</h3>
                 <p>בעיר הזאת כולם יוצאים למסיבה… חוץ ממך.</p>
+                <div class="huss-countdown">⏳ האירוע מסתיים בעוד <b id="huss-countdown">--:--:--</b></div>
                 <div class="huss-card-btns">
                     <button class="huss-card-btn" onclick="startLongcatGame()">🐱 שחקו</button>
                     <button class="huss-card-btn alt" onclick="hussIntro(null, true)">🎬 פתיח</button>
@@ -375,6 +376,7 @@
         </div>
         <div id="lc-wrap"><canvas id="lc-canvas"></canvas>
             <button class="lc-slide-btn" id="lc-slide-btn" onclick="lcToggleSlide()" aria-label="מצב החלקה"></button>
+            <div class="lc-countdown" title="האירוע מסתיים בעוד">⏳ <b id="lc-countdown">--:--:--</b></div>
             <button class="lc-help-btn" onclick="lcTutOpen(true)" aria-label="הדרכה">❓</button>
             <div id="lc-tut" class="lc-overlay"><div class="lc-card lc-tut-card"><canvas id="lc-tut-cv" width="460" height="300"></canvas>
                 <h3 id="lc-tut-title"></h3><p id="lc-tut-text"></p><div class="lc-tut-dots" id="lc-tut-dots"></div>
@@ -431,6 +433,7 @@
 </div>
 
 <script src="js/name-filter.js"></script>
+<script src="js/huss-schedule.js"></script>
 <script src="js/core.js"></script>
 <script src="js/games-classic.js"></script>
 <script src="js/game-shvartz.js"></script>

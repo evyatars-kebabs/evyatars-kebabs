@@ -285,6 +285,7 @@ function lcCell(i) { return [i % lc.L.W, (i / lc.L.W) | 0]; }
 function lcCenter(i) { const [x, y] = lcCell(i); return [lc.ox + (x + 0.5) * lc.cell, lc.oy + (y + 0.5) * lc.cell]; }
 
 function startLongcatGame(level) {
+    if (typeof hussActive === 'function' && !hussActive()) { if (typeof showToast === 'function') showToast('אירוע HUSS הסתיים'); return; }
     switchTab('lc');
     const s = lcLoad();
     lcAudio();

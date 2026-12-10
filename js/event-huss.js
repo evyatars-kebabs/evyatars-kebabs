@@ -39,6 +39,7 @@ const HUSS_DROPS = [12.53, 13.65, 14.41, 15.53, 16.65, 17.40, 17.97, 18.54, 19.6
 const HUSS_END = 17.5;                                    // כרטיס הכותרת - נכנס מעל הביט שממשיך לנגן
 
 function hussIntro(done, force) {
+    if (typeof hussActive === 'function' && !hussActive()) { if (done) done(); return; }          // האירוע נגמר
     if (!force && store.get(HUSS_INTRO_KEY) === '1') { if (done) done(); return; }
     const host = document.querySelector('.app-container');
     if (!host || document.getElementById('huss-intro')) return;
@@ -395,4 +396,24 @@ function hussDrawKid(c, cx, gy, t, S) {
 }
 
 // תצוגה מקדימה: האתר עם ?hussintro=1 מפעיל את הפתיח (גם אם כבר נצפה)
-if (/[?&]hussintro=1/.test(location.search)) setTimeout(() => hussIntro(null, true), 700);
+if (/[?&]hussintro=1/.test(location.search) && hussActive()) setTimeout(() => hussIntro(null, true), 700);
+
+/* ---------- ספירה לאחור וסוף האירוע ---------- */
+let hussEndedDone = false;
+function hussEnd() {                                                  // האירוע נגמר: מורידים אותו מהאתר
+    if (hussEndedDone) return;
+    hussEndedDone = true;
+    const card = document.getElementById('huss-card'); if (card) card.style.display = 'none';
+    const intro = document.getElementById('huss-intro'); if (intro) { const sk = intro.querySelector('.huss-skip'); if (sk) sk.click(); else intro.remove(); }
+    if (typeof HuTheme !== 'undefined') HuTheme.refresh();            // מוזיקת הרקע נעצרת
+    if (typeof lcStop === 'function') lcStop();
+    const scr = document.getElementById('screen-lc');
+    if (scr && scr.classList.contains('active')) { switchTab('home'); if (typeof showToast === 'function') showToast('🏀 אירוע HUSS הסתיים. תודה ששיחקתם!'); }
+}
+function hussTick() {
+    if (!hussActive()) { hussEnd(); return; }
+    const t = hussCountdownText();
+    for (const id of ['huss-countdown', 'lc-countdown']) { const el = document.getElementById(id); if (el && el.textContent !== t) el.textContent = t; }
+}
+hussTick();
+setInterval(hussTick, 1000);

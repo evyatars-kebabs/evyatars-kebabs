@@ -61,3 +61,7 @@
 /* כפתורי הכרטיס: שחקו + פתיח */
 .huss-card-btns { display: flex; gap: 8px; flex-wrap: wrap; }
 .huss-card-btn.alt { background: rgba(255, 255, 255, .14); color: #efe9ff; box-shadow: 0 3px 0 rgba(0, 0, 0, .35); }
+
+/* ספירה לאחור עד סוף האירוע */
+.huss-countdown { margin: -2px 0 8px; font-size: .8rem; color: #ffe27a; }
+.huss-countdown b { font-variant-numeric: tabular-nums; direction: ltr; display: inline-block; letter-spacing: .5px; }
