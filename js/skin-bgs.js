@@ -665,5 +665,46 @@ SK_BG.nir_champ = (c, W, H, t, sk) => {                         // ניר האל
     bgFallers(c, W, H, t, 22, 321, (x, y, i) => { c.fillStyle = i % 2 ? '#ffd23d' : '#ffffff'; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillRect(-3, -1.5, 6, 3); c.restore(); }, 30);
 };
 
+// שיפודון: ג'ונגל פרהיסטורי עם הר געש מעשן ושרכים
+SK_BG.shipudon = (c, W, H, t) => {
+    bgLinear(c, W, H, ['#ffb36a', '#ff7a4a', '#7a3a5a']);
+    bgGlow(c, W * 0.5, H * 0.62, W * 0.7, '255,200,120', 0.35);
+    c.fillStyle = '#4a2a3a'; c.beginPath(); c.moveTo(W * 0.42, H * 0.62); c.lineTo(W * 0.62, H * 0.2); c.lineTo(W * 0.7, H * 0.2); c.lineTo(W * 0.92, H * 0.62); c.fill();   // הר געש
+    bgGlow(c, W * 0.66, H * 0.2, 26, '255,120,40', 0.9);
+    for (let i = 0; i < 5; i++) {                                                    // עשן
+        const k = ((t * 0.15 + i / 5) % 1), x = W * 0.66 + Math.sin(i * 2 + t) * 10 + k * 20, y = H * 0.18 - k * H * 0.2;
+        c.fillStyle = 'rgba(90,60,70,' + (0.5 * (1 - k)) + ')'; c.beginPath(); c.arc(x, y, 10 + k * 20, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = '#2f6a3a'; c.beginPath(); c.moveTo(0, H); for (let x = 0; x <= W; x += 10) c.lineTo(x, H * 0.66 + Math.sin(x / 40) * 10); c.lineTo(W, H); c.fill();
+    for (const [sx, sc] of [[0.06, 1], [0.94, 0.9], [0.22, 0.7]]) {               // שרכים
+        c.save(); c.translate(W * sx, H); c.scale(sc, sc);
+        for (let i = 0; i < 6; i++) {
+            c.save(); c.rotate(-Math.PI / 2 + (i - 2.5) * 0.32 + Math.sin(t * 1.2 + i) * 0.03);
+            c.strokeStyle = '#1f5a2e'; c.lineWidth = 3; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(50, -10, 95, 6); c.stroke();
+            c.fillStyle = '#2f8a44'; for (let k = 10; k < 92; k += 9) { c.beginPath(); c.ellipse(k, (k / 95) * 6 - 6, 6, 3, -0.6, 0, Math.PI * 2); c.ellipse(k, (k / 95) * 6 + 6, 6, 3, 0.6, 0, Math.PI * 2); c.fill(); }
+            c.restore();
+        }
+        c.restore();
+    }
+    bgFallers(c, W, H, t, 10, 401, (x, y, i) => { c.save(); c.translate(x, y); c.rotate(t * 2 + i); c.fillStyle = i % 2 ? '#7acc5a' : '#ffb03a'; c.beginPath(); c.ellipse(0, 0, 5, 2.5, 0, 0, Math.PI * 2); c.fill(); c.restore(); }, 12);
+};
+// שיפודון בקיץ: חוף - שמש, ים, חול ודקל
+SK_BG.shipudon_summer = (c, W, H, t) => {
+    bgLinear(c, W, H, ['#4ac4ff', '#a8e6ff']);
+    bgRays(c, W * 0.8, H * 0.15, t, 12, '255,240,160', 0.18, W, 0.12);
+    bgGlow(c, W * 0.8, H * 0.15, 50, '255,230,120', 0.6);
+    c.fillStyle = '#ffd84a'; c.beginPath(); c.arc(W * 0.8, H * 0.15, 22, 0, Math.PI * 2); c.fill();
+    bgCloud(c, W * 0.2, H * 0.14, 16, 'rgba(255,255,255,0.9)');
+    c.fillStyle = '#1e8ed0'; c.fillRect(0, H * 0.56, W, H * 0.16);                  // ים
+    c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2;
+    for (let r = 0; r < 3; r++) { c.beginPath(); for (let x = 0; x <= W; x += 8) c.lineTo(x, H * (0.6 + r * 0.04) + Math.sin(x / 18 + t * 2 + r) * 2); c.stroke(); }
+    c.fillStyle = '#f2d590'; c.beginPath(); c.moveTo(0, H); c.lineTo(0, H * 0.72); for (let x = 0; x <= W; x += 10) c.lineTo(x, H * 0.72 + Math.sin(x / 30) * 4); c.lineTo(W, H); c.fill();   // חול
+    c.strokeStyle = '#7a4a1a'; c.lineWidth = 6; c.beginPath(); c.moveTo(W * 0.1, H * 0.86); c.quadraticCurveTo(W * 0.14, H * 0.6, W * 0.08, H * 0.38); c.stroke();   // דקל
+    c.fillStyle = '#2fae4a';
+    for (let i = 0; i < 6; i++) { c.save(); c.translate(W * 0.08, H * 0.38); c.rotate(-Math.PI + i * Math.PI / 5 + Math.sin(t + i) * 0.04); c.beginPath(); c.ellipse(24, 0, 26, 6, 0, 0, Math.PI * 2); c.fill(); c.restore(); }
+    const bx = W * 0.86, by = H * 0.84;                                              // כדור חוף
+    for (let k = 0; k < 6; k++) { c.fillStyle = ['#ff4a4a', '#ffffff', '#3a8aff', '#ffffff', '#ffd23d', '#ffffff'][k]; c.beginPath(); c.moveTo(bx, by); c.arc(bx, by, 14, k * Math.PI / 3 + t * 0.5, (k + 1) * Math.PI / 3 + t * 0.5); c.fill(); }
+};
+
 // הרקע שמתאים לסקין (או לסקין הראשי שלו), אם יש
 function skSkinBg(sk) { return SK_BG[sk.id] || (sk.variantOf && SK_BG[sk.variantOf]) || null; }
