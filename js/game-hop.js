@@ -483,8 +483,6 @@ const HP_SKIN_COLORS = {
     dosus:         { body: '#16161c', belly: '#f2f2f2', pants: '#101014' },     // חליפה שחורה וחולצה לבנה
     dosus_cheddar: { body: '#e8952a', belly: '#ffd27a', pants: '#a8601a' },     // גבינה
     olivia:        { body: '#17171c', belly: '#e2ae86', pants: '#101014' },     // וסט שחור עם מחשוף, מכנסיים שחורים
-    shipudon:           { body: '#3dbb98', belly: '#f4e6c0', pants: '#24876c' },   // שיפודון: גוף טורקיז ובטן שמנת
-    shipudon_summer:    { body: '#3dbb98', belly: '#f4e6c0', pants: '#ff6a3d' },   // בקיץ: מכנסי ים כתומים
     tom_pearl_gold:     { body: '#dcaa1c', belly: '#f6cf4a', pants: '#a8720c' },   // פסל זהב: גוף וידיים מזהב
     eyal_shani:         { body: '#f4f4f7', belly: '#ffffff', pants: '#34343c' },   // מעיל שף לבן ומכנסיים כהים
     eyal_shani_diamond: { body: '#eafaff', belly: '#ffffff', pants: '#4a6a82' }
