@@ -397,8 +397,10 @@ function renderFriendsBoard(type) {
             const right = xpEl('span', 'fr-score', r.score > 0 ? r.score + lbUnit(col) : 'עוד לא שיחק');
             li.appendChild(left); li.appendChild(right);
             li.onclick = () => openPlayerModal({ id: r.id, name: r.name, skin: r.me ? currentSkinId() : r.skin, lvl: r.lvl, title: r.title, frame: r.frame, mst: r.mst, known: null });
+            li.dataset.pid = r.id;
             ul.appendChild(li);
         });
+        if (typeof presenceMark === 'function') presenceMark(ul);
         const foot = xpEl('li', 'fr-foot');
         foot.appendChild(xpEl('small', '', list.length + ' חברים · לחצו על חבר כדי לראות את הכרטיס שלו'));
         foot.appendChild(invite);

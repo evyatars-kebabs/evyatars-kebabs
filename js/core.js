@@ -360,6 +360,7 @@ const firebaseConfig = {
         const makeRow = row => {
             const li = document.createElement('li');
             li.className = 'leaderboard-item' + (row.rank && row.rank <= 3 ? ' r' + row.rank : '') + (row.id === playerId ? ' me' : '');
+            li.dataset.pid = row.id;
             li.onclick = () => openPlayerModal({ id: row.id, name: safeName(row.name), skin: row.id === playerId ? currentSkinId() : row.skin,
                                                  lvl: row.lvl, title: row.title, frame: row.frame, mst: row.mst,
                                                  known: row.rank ? { col: collectionName, score: row.score, rank: row.rank, coins: row.coins } : null });
@@ -411,6 +412,7 @@ const firebaseConfig = {
                 if (!row) { spot.className = 'lb-pod empty'; li.appendChild(spot); return; }
                 const place = Math.min(3, row.rank || i + 1);    // בתיקו - אותו מקום, אותו צבע ואותו גובה
                 spot.className = 'lb-pod p' + place + (row.id === playerId ? ' me' : '');
+                spot.dataset.pid = row.id;
                 spot.onclick = () => openPlayerModal({ id: row.id, name: safeName(row.name), skin: row.id === playerId ? currentSkinId() : row.skin,
                                                        lvl: row.lvl, title: row.title, frame: row.frame, mst: row.mst,
                                                        known: { col: collectionName, score: row.score, rank: row.rank, coins: row.coins } });
@@ -478,6 +480,7 @@ const firebaseConfig = {
                     found.forEach(row => {
                         const { li, strong } = makeRow(row);
                         after.after(li); after = li;
+                        if (typeof presenceMark === 'function') presenceMark(container);
                         countAbove(collectionName, row.score).then(rank => {
                             if (!rank) return;
                             row.rank = rank;
@@ -517,6 +520,7 @@ const firebaseConfig = {
             if (podium.length) frag.appendChild(makePodium(podium));
             shown.slice(podium.length).forEach(row => frag.appendChild(makeRow(row).li));
             container.appendChild(frag);
+            if (typeof presenceMark === 'function') presenceMark(container);      // נקודה ירוקה למחוברים (js/presence.js)
             if (!q.norm) { if (rows.length === 0) showMsg('אין עדיין שיאים. היו הראשונים!', '#b9a38e', false); return; }
             // בחיפוש: אם יש עוד שחקנים מעבר למה שנטען, אפשר לחפש גם ביניהם
             const more = rows.length >= LB_LIMIT;

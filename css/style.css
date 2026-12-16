@@ -1688,3 +1688,11 @@ body.swipe-l .screen.active { animation: swipeInL .28s cubic-bezier(.2, .9, .3, 
 .app-tut-row { display: flex; gap: 8px; }
 .app-tut-row .btn { margin: 0; flex: 2; }
 .app-tut-row .app-tut-skip { flex: 1; }
+
+/* מחובר עכשיו (js/presence.js): נקודה ירוקה על התמונה בטבלאות, ושורה בכרטיס השחקן */
+.is-online .lb-av::before, .lb-pod.is-online .lb-pod-av::before {
+    content: ''; position: absolute; top: -1px; right: -1px; z-index: 3; width: 11px; height: 11px; border-radius: 50%;
+    background: #3ad65a; border: 2px solid #1a1008; box-shadow: 0 0 6px rgba(58, 214, 90, 0.8); }
+.lb-pod.p1.is-online .lb-pod-av::before { width: 14px; height: 14px; }
+.player-online { font-size: 0.8rem; color: #b9a38e; margin: 2px 0 4px; min-height: 1em; }
+.player-online.on { color: #5ae87a; font-weight: 700; }

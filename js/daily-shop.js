@@ -885,6 +885,8 @@ function openPlayerModal(p) {
     const secret = rar && rar.codeOnly && p.id !== playerId && !getOwnedSkins().has(sk.id);
     skl.appendChild(document.createTextNode('הסקין: ' + (secret ? '???' : sk.name) + ' '));
     skl.appendChild(tag);
+    const onlineEl = document.createElement('div'); onlineEl.className = 'player-online';                     // מחובר / נראה לאחרונה (js/presence.js)
+    if (typeof presenceLine === 'function') presenceLine(p.id, onlineEl);
     const coinsEl = document.createElement('div'); coinsEl.className = 'player-coins'; coinsEl.textContent = '🪙 ...';
     const list = document.createElement('ul'); list.className = 'player-bests';
     const li = document.createElement('li'); li.className = 'player-bests-wait'; li.textContent = 'טוען שיאים...';
@@ -909,7 +911,7 @@ function openPlayerModal(p) {
         });
         mstBox.appendChild(grid);
     }
-    body.appendChild(nm); if (px.lvl) body.appendChild(lvlLine); body.appendChild(skl); body.appendChild(coinsEl); if (p.id !== playerId && typeof friendButton === 'function') body.appendChild(friendButton(p)); if (mm) body.appendChild(mstBox); body.appendChild(list);
+    body.appendChild(nm); body.appendChild(onlineEl); if (px.lvl) body.appendChild(lvlLine); body.appendChild(skl); body.appendChild(coinsEl); if (p.id !== playerId && typeof friendButton === 'function') body.appendChild(friendButton(p)); if (mm) body.appendChild(mstBox); body.appendChild(list);
     card.appendChild(x); card.appendChild(cv); card.appendChild(body);
     el.appendChild(card);
     el.addEventListener('click', e => { if (e.target === el) closeSkinModal(); });

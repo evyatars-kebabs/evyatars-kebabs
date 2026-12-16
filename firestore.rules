@@ -34,6 +34,16 @@ service cloud.firestore {
       allow delete: if false;
     }
 
+    // ---------- מי מחובר עכשיו (js/presence.js) ----------
+    // כל שחקן מעדכן את המסמך שלו כל כמה דקות: שם (עד 20 תווים) וזמן השרת. כולם יכולים לקרוא
+    match /presence/{pid} {
+      allow read: if true;
+      allow create, update: if request.resource.data.keys().hasOnly(['name', 't'])
+                            && request.resource.data.name is string && request.resource.data.name.size() <= 20
+                            && request.resource.data.t == request.time;
+      allow delete: if false;
+    }
+
     // ---------- שמירת ההתקדמות של חשבון ----------
     // רק בעל החשבון יכול לקרוא ולכתוב את המסמך שלו
     match /players/{uid} {
