@@ -36,6 +36,8 @@ function lcLoad() {
     s.claimed = s.claimed && typeof s.claimed === 'object' ? s.claimed : {};  // { שלב: 1 = התגמול נאסף }
     return (lcSave = s);
 }
+/* התחברות / התנתקות מחליפה את ההתקדמות - שוכחים את מה שבזיכרון (core.js) */
+function lcResetProgress() { lcSave = null; }
 function lcPersist() { try { store.set(LC_KEY, JSON.stringify(lcSave)); } catch (e) { /* ignore */ } }
 const lcIsRewardLevel = n => n % LC_REWARD_EVERY === 0;
 

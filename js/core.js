@@ -644,7 +644,9 @@ const firebaseConfig = {
     const LB_ID_KEY = 'kebab_lbId';
     const PROGRESS_KEYS = ['kebab_lbId', 'kebab_coins', 'kebab_skins_owned', 'kebab_skin_equipped', 'kebab_playerName',
         'kebab_highScore', 'kebab_goodsHighScore', 'kebab_shvartzHighScore', 'kebab_ninjaHighScore',
-        'kebab_triviaHighScore', 'kebab_kvkHighScore', 'kebab_dlvHighScore', 'kebab_kvk_tutorial_done', 'kebab_skin_variant', 'kebab_deal', 'kebab_tmnt', 'kebab_turtlesHighScore', 'kebab_tt_boost', 'kebab_collections', 'kebab_xp', 'kebab_mastery', 'kebab_codes_used', 'kebab_friends', 'kebab_hopHighScore', 'kebab_hop_tut'];
+        'kebab_triviaHighScore', 'kebab_kvkHighScore', 'kebab_dlvHighScore', 'kebab_kvk_tutorial_done', 'kebab_skin_variant', 'kebab_deal', 'kebab_tmnt', 'kebab_turtlesHighScore', 'kebab_tt_boost', 'kebab_collections', 'kebab_xp', 'kebab_mastery', 'kebab_codes_used', 'kebab_friends', 'kebab_hopHighScore', 'kebab_hop_tut', 'kebab_lc'];
+    // מפתחות שנוספו לחשבון אחרי שכבר היו חשבונות: אם בענן עוד אין אותם, לא מוחקים את מה שיש במכשיר
+    const PROGRESS_NEW_KEYS = ['kebab_lc'];
     const USERNAME_RE = /^[\p{L}\p{N}_]{3,15}$/u;
     const PASSWORD_RE = /^[\p{L}\p{N}]{6,30}$/u;
     const LB_BEST = [['leaderboard_delivery', 'kebab_dlvHighScore'], ['leaderboard', 'kebab_highScore'], ['leaderboard_turtles', 'kebab_turtlesHighScore'], ['leaderboard_goods', 'kebab_goodsHighScore'],
@@ -680,11 +682,16 @@ const firebaseConfig = {
         const shop = document.getElementById('screen-shop');
         if (shop && shop.classList.contains('active')) renderShop();
         Object.keys(lbCache).forEach(k => { delete lbCache[k]; });
+        Object.keys(profileCache).forEach(k => { delete profileCache[k]; });
+        if (typeof lcResetProgress === 'function') lcResetProgress();          // חתול ארוך שומר את ההתקדמות בזיכרון
+        if (typeof renderXpCard === 'function') renderXpCard();               // כרטיס הרמה במסך הבית
+        if (typeof renderXpProfile === 'function') renderXpProfile();
+        if (typeof updateIdButton === 'function') updateIdButton();
     }
 
     function applyProgress(data) {
         applyingCloud = true;
-        PROGRESS_KEYS.forEach(k => { if (data && Object.prototype.hasOwnProperty.call(data, k)) store.set(k, data[k]); else store.remove(k); });
+        PROGRESS_KEYS.forEach(k => { if (data && Object.prototype.hasOwnProperty.call(data, k)) store.set(k, data[k]); else if (!PROGRESS_NEW_KEYS.includes(k)) store.remove(k); });
         applyingCloud = false;
         refreshAfterProgress();
     }
@@ -763,6 +770,8 @@ const firebaseConfig = {
     function resetToGuest() {
         applyingCloud = true;
         PROGRESS_KEYS.forEach(k => store.remove(k));
+        store.remove(LB_PENDING_KEY);                 // שיאים שעוד לא נשלחו - שייכים לחשבון, לא לאורח החדש
+        store.remove('kebab_lbSkin');
         store.remove(ACCOUNT_KEY);
         store.remove(SYNC_DIRTY_KEY);
         applyingCloud = false;
