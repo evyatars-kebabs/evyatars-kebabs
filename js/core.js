@@ -644,7 +644,7 @@ const firebaseConfig = {
     const LB_ID_KEY = 'kebab_lbId';
     const PROGRESS_KEYS = ['kebab_lbId', 'kebab_coins', 'kebab_skins_owned', 'kebab_skin_equipped', 'kebab_playerName',
         'kebab_highScore', 'kebab_goodsHighScore', 'kebab_shvartzHighScore', 'kebab_ninjaHighScore',
-        'kebab_triviaHighScore', 'kebab_kvkHighScore', 'kebab_dlvHighScore', 'kebab_kvk_tutorial_done', 'kebab_daily', 'kebab_skin_variant', 'kebab_deal', 'kebab_tmnt', 'kebab_turtlesHighScore', 'kebab_tt_boost', 'kebab_collections', 'kebab_xp', 'kebab_mastery', 'kebab_codes_used', 'kebab_friends', 'kebab_hopHighScore', 'kebab_hop_tut'];
+        'kebab_triviaHighScore', 'kebab_kvkHighScore', 'kebab_dlvHighScore', 'kebab_kvk_tutorial_done', 'kebab_skin_variant', 'kebab_deal', 'kebab_tmnt', 'kebab_turtlesHighScore', 'kebab_tt_boost', 'kebab_collections', 'kebab_xp', 'kebab_mastery', 'kebab_codes_used', 'kebab_friends', 'kebab_hopHighScore', 'kebab_hop_tut'];
     const USERNAME_RE = /^[\p{L}\p{N}_]{3,15}$/u;
     const PASSWORD_RE = /^[\p{L}\p{N}]{6,30}$/u;
     const LB_BEST = [['leaderboard_delivery', 'kebab_dlvHighScore'], ['leaderboard', 'kebab_highScore'], ['leaderboard_turtles', 'kebab_turtlesHighScore'], ['leaderboard_goods', 'kebab_goodsHighScore'],
@@ -672,7 +672,6 @@ const firebaseConfig = {
     }
 
     function refreshAfterProgress() {
-        if (typeof renderDaily === 'function') renderDaily();
         playerName = store.get('kebab_playerName') || 'אורח';
         if (isRudeName(playerName)) { playerName = 'אורח'; store.set('kebab_playerName', playerName); }
         document.getElementById('player-name-input').value = playerName;
@@ -1003,7 +1002,7 @@ const firebaseConfig = {
 		// בעת מעבר למסך השיאים, מציגים את הטאב שנבחר כעת (ברירת מחדל: המשחק הראשי)
 		if (screenId === 'shop') renderShop();
 		if (screenId === 'profile' && typeof renderXpProfile === 'function') renderXpProfile();
-		if (screenId === 'home') { renderDaily(); if (typeof renderOnlineCount === 'function') renderOnlineCount(); if (typeof mstCelebrateSoon === 'function') mstCelebrateSoon(900); }
+		if (screenId === 'home') { if (typeof renderOnlineCount === 'function') renderOnlineCount(); if (typeof mstCelebrateSoon === 'function') mstCelebrateSoon(900); }
 
 		if (screenId === 'leaderboard') {
 			const active = document.querySelector('.sub-tab-btn.active');

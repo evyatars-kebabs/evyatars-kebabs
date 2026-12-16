@@ -264,7 +264,6 @@ function svEnd() {
     saveBestScore('leaderboard_shvartz', sv.score, 'kebab_shvartzHighScore');
     document.getElementById('result-desc').textContent =
         `שוורץ אכל ${sv.made} פעמים ואתם צברתם ${sv.score} נקודות!`;
-        dailyEvent('shvartz', { score: sv.score, made: sv.made });
         showResultReward('shvartz', sv.score);
     switchTab('result');
 }

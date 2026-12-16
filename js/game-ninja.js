@@ -213,7 +213,6 @@ function njEnd() {
     saveBestScore('leaderboard_ninja', nj.score, 'kebab_ninjaHighScore');
     document.getElementById('result-desc').textContent =
         `חתכתם ${nj.sliced} חלקי אוכל וצברתם ${nj.score} נקודות!`;
-    dailyEvent('ninja', { score: nj.score, sliced: nj.sliced });
     showResultReward('ninja', nj.score);
     switchTab('result');
 }

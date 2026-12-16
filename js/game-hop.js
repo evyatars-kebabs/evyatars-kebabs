@@ -459,7 +459,6 @@ function hpEnd() {
     document.getElementById('result-desc').textContent =
         (hp.deadKind === 'burn' ? 'אאוץ׳, הגריל לוהט! ' : '') + 'טיפסתם ' + m + ' מטר' +
         (kc ? ' והרווחתם ' + kc + ' 🪙 קבב קוינס!' : '!');
-    dailyEvent('hop', { score: m });
     showResultReward('hop', m);
     switchTab('result');
 }

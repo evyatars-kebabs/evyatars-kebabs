@@ -211,7 +211,6 @@ function mkFinish() {
     document.getElementById('result-desc').textContent =
         'סיימתם 14 ימים עם ' + nw + ' ₪ (רווח ' + (profit >= 0 ? '+' : '') + profit + ')' +
         (r.sold ? ' ומכרתם ' + r.sold + ' מנות' : '') + (r.stolen ? ', הגנבים לקחו ' + r.stolen + ' ₪' : '') + '. הרווחתם ' + coins + ' 🪙 קבב קוינס!';
-    dailyEvent('market', { score: Math.max(0, profit) });
     showResultReward('market', Math.max(0, profit));
     switchTab('result');
 }

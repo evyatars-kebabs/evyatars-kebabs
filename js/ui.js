@@ -507,7 +507,6 @@ document.querySelectorAll('.screen .hud').forEach(hud => {
 });
 
 renderCoinBadges();
-renderDaily();
 if (!window.__firstVisit) switchTab('home');      // שחקן חוזר מתחיל במסך הבית (בביקור הראשון - בפרופיל)
 // אוספי סקינים שכבר הושלמו (גם לשחקנים ותיקים): נקודה על כפתור החנות והודעה
 setTimeout(() => { if (typeof collNotify === 'function') collNotify(getOwnedSkins()); }, 2500);
@@ -520,7 +519,7 @@ setTimeout(retryPendingScores, 5000);              // שיאים שלא נשמר
 const APP_TUT_KEY = 'kebab_app_tut';
 const APP_TUT = [
     { t: '👋 ברוכים הבאים לקבביה של אביתר!', b: 'משחקים, שוברים שיאים, אוספים קבב קוינס ופותחים סקינים. הנה סיור קצר.' },
-    { t: '🏠 המשחקים', b: 'במסך הבית מחכים כל המשחקים והאתגר היומי. כל משחק מזכה בקבב קוינס 🪙.', target: 'btn-home' },
+    { t: '🏠 המשחקים', b: 'במסך הבית מחכים כל המשחקים. כל משחק מזכה בקבב קוינס 🪙.', target: 'btn-home' },
     { t: '🛍️ חנות הסקינים', b: 'בקבב קוינס קונים סקינים חדשים ומחליפים את הדמות. יש לכם קוד? מפעילים אותו בחנות.', target: 'btn-shop' },
     { t: '🏆 שיאים וחברים', b: 'בטבלת השיאים רואים מי הכי טוב בכל משחק, ובחברי קבב מוסיפים חברים ומשווים שיאים.', target: 'btn-leaderboard', target2: 'btn-friends' },
     { t: '👤 הפרופיל שלכם', b: 'כאן בוחרים שם ורואים את הרמה שלכם. בחרו שם - ואז לחצו על הבית כדי להתחיל לשחק!', target: 'btn-profile' }

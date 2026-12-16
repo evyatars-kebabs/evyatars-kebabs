@@ -113,7 +113,6 @@
 
         checkHighScore(catchScore);
         document.getElementById('result-desc').textContent = `תפסת קבבים בשווי ${catchScore} נקודות!`;
-        dailyEvent('catch', { score: catchScore });
         showResultReward('catch', catchScore);
         switchTab('result');
     }
@@ -374,7 +373,6 @@
         const totalPoints = triviaScore * 20;
         saveLocalBest('kebab_triviaHighScore', totalPoints);
         document.getElementById('result-desc').textContent = `ענית נכון על ${triviaScore} מתוך ${activeTriviaQuestions.length} שאלות! (${totalPoints} נקודות)`;
-        dailyEvent('trivia', { score: totalPoints, correct: triviaScore });
         showResultReward('trivia', totalPoints);
         switchTab('result');
     }
@@ -650,7 +648,6 @@ function endGoodsSortGame() {
     saveBestScore('leaderboard_goods', goodsScore, 'kebab_goodsHighScore');
 
     document.getElementById('result-desc').textContent = `סידרתם את המדפים וצברתם ${goodsScore} נקודות!`;
-        dailyEvent('goods', { score: goodsScore });
         showResultReward('goods', goodsScore);
     switchTab('result');
 }

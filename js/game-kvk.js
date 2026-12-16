@@ -485,7 +485,6 @@ function kvEnd() {
     const held = waves === 0 ? 'הקולסקים פרצו כבר בגל הראשון' : waves === 1 ? 'החזקתם מעמד גל אחד' : `החזקתם מעמד ${waves} גלים`;
     document.getElementById('result-desc').textContent =
         `${held}, הבסתם ${kv.kills} קולסקים וצברתם ${kv.score} נקודות!`;
-    dailyEvent('kvk', { score: kv.score, waves, kills: kv.kills });
     showResultReward('kvk', kv.score);
     switchTab('result');
 }

@@ -239,7 +239,6 @@ function ttEnd() {
     saveBestScore('leaderboard_turtles', tt.score, 'kebab_turtlesHighScore');
     document.getElementById('result-desc').textContent =
         `צברתם ${tt.score} שריונים והגעתם לסיבוב ${tt.round}!`;
-    dailyEvent('turtles', { score: tt.score });
     showResultReward('turtles', tt.score);
     switchTab('result');
 }

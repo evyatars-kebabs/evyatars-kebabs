@@ -332,7 +332,6 @@ function dlvEnd() {
     const d = dlv.delivered;
     document.getElementById('result-desc').textContent =
         (d === 0 ? 'לא הספקתם למסור אף מנה' : d === 1 ? 'מסרתם מנה אחת' : `מסרתם ${d} מנות`) + ` וצברתם ${dlv.score} נקודות!`;
-    dailyEvent('delivery', { score: dlv.score, delivered: d });
     showResultReward('delivery', dlv.score);
     switchTab('result');
 }
