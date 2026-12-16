@@ -1003,7 +1003,7 @@ const firebaseConfig = {
 		// בעת מעבר למסך השיאים, מציגים את הטאב שנבחר כעת (ברירת מחדל: המשחק הראשי)
 		if (screenId === 'shop') renderShop();
 		if (screenId === 'profile' && typeof renderXpProfile === 'function') renderXpProfile();
-		if (screenId === 'home') { renderDaily(); if (typeof mstCelebrateSoon === 'function') mstCelebrateSoon(900); }
+		if (screenId === 'home') { renderDaily(); if (typeof renderOnlineCount === 'function') renderOnlineCount(); if (typeof mstCelebrateSoon === 'function') mstCelebrateSoon(900); }
 
 		if (screenId === 'leaderboard') {
 			const active = document.querySelector('.sub-tab-btn.active');

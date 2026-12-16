@@ -1696,3 +1696,10 @@ body.swipe-l .screen.active { animation: swipeInL .28s cubic-bezier(.2, .9, .3, 
 .lb-pod.p1.is-online .lb-pod-av::before { width: 14px; height: 14px; }
 .player-online { font-size: 0.8rem; color: #b9a38e; margin: 2px 0 4px; min-height: 1em; }
 .player-online.on { color: #5ae87a; font-weight: 700; }
+
+/* מספר המחוברים במסך הבית */
+.online-count { align-self: center; display: inline-flex; align-items: center; gap: 7px; margin: 0 auto 10px; padding: 5px 14px; border-radius: 999px;
+    background: rgba(58, 214, 90, 0.1); border: 1px solid rgba(58, 214, 90, 0.4); color: #bff5cc; font-size: 0.82rem; font-weight: 700; }
+.online-count[hidden] { display: none; }
+.online-count i { width: 9px; height: 9px; border-radius: 50%; background: #3ad65a; box-shadow: 0 0 0 0 rgba(58, 214, 90, 0.7); animation: onlinePulse 1.8s ease-out infinite; }
+@keyframes onlinePulse { 0% { box-shadow: 0 0 0 0 rgba(58, 214, 90, 0.7); } 100% { box-shadow: 0 0 0 9px rgba(58, 214, 90, 0); } }

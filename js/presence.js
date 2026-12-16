@@ -51,3 +51,31 @@ function presenceLine(id, el) {
         el.textContent = '⚪ נראה לאחרונה ' + (m < 60 ? 'לפני ' + m + ' דק\'' : h < 24 ? 'לפני ' + h + ' שע\'' : d === 1 ? 'אתמול' : 'לפני ' + d + ' ימים');
     }).catch(() => { /* אין הרשאה / אין חיבור - לא מציגים */ });
 }
+
+/* ---------- מספר השחקנים המחוברים במסך הבית ----------
+   שאילתת ספירה (count) - עולה קריאה אחת בלבד, לא קריאה לכל שחקן. מתעדכן כל דקה כשמסך הבית פתוח */
+function presenceCount() {
+    if (!db || presenceReadOff) return Promise.resolve(null);
+    const q = db.collection('presence').where('t', '>', firebase.firestore.Timestamp.fromMillis(Date.now() - PRESENCE_WINDOW));
+    const p = typeof q.count === 'function' ? q.count().get().then(s => s.data().count) : q.get().then(s => (typeof s.size === 'number' ? s.size : (s.docs || []).length));
+    return p.catch(err => { if (err && err.code === 'permission-denied') presenceReadOff = true; return null; });
+}
+function renderOnlineCount() {
+    const el = document.getElementById('online-count'), home = document.getElementById('screen-home');
+    if (!el || document.hidden || !home || !home.classList.contains('active')) return;
+    presenceCount().then(n => {
+        if (n == null) { el.hidden = true; return; }
+        const meOn = !presenceWriteOff && !(typeof lbSelfHidden === 'function' && lbSelfHidden());
+        const shown = Math.max(+n || 0, meOn ? 1 : 0);               // הדיווח שלי אולי עוד לא נקלט - אני בטוח מחובר
+        if (!shown) { el.hidden = true; return; }
+        el.hidden = false;
+        const xpc = document.getElementById('xp-card');                    // מיד מתחת לכרטיס הרמה, בראש מסך הבית
+        if (xpc && xpc.parentElement === home && xpc.nextElementSibling !== el) xpc.after(el);
+        el.textContent = '';
+        const dot = document.createElement('i'); el.appendChild(dot);
+        el.appendChild(document.createTextNode(shown === 1 ? 'שחקן אחד מחובר עכשיו' : shown.toLocaleString('en-US') + ' שחקנים מחוברים עכשיו'));
+    });
+}
+setTimeout(renderOnlineCount, 4500);
+setInterval(renderOnlineCount, 60 * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) renderOnlineCount(); });
