@@ -175,7 +175,7 @@ const firebaseConfig = {
     }
     // הסקין, המטבעות, הצוות באירוע, הרמה והשליטה נשמרים ליד השיא. אם הכללים בשרת עוד לא מאפשרים חלק מהם - שומרים בלעדיהם.
     // הסדר: קודם מוותרים על החדשים ביותר
-    const LB_OPTIONAL = [['team'], ['mst'], ['lvl', 'title', 'frame'], ['coins']];
+    const LB_OPTIONAL = [['owner'], ['team'], ['mst'], ['lvl', 'title', 'frame'], ['coins']];
     const lbMst = m => typeof mstNorm === 'function' ? mstNorm(m) : null;
     const lbTeam = () => (typeof tmntState === 'function' ? tmntState().team : null);
     const lbExtras = () => {
@@ -184,6 +184,7 @@ const firebaseConfig = {
         if (team) d.team = team;
         if (typeof xpPublic === 'function') { const x = xpPublic(); d.lvl = x.lvl; d.title = x.title; d.frame = x.frame; }   // רמה, תואר ומסגרת
         if (typeof mstPublic === 'function') d.mst = mstPublic();                                                      // דרגות השליטה
+        if (accountUser) d.owner = accountUser.uid;      // הרשומה שייכת לחשבון: רק הוא יכול למחוק אותה (מחיקת חשבון)
         return d;
     };
     // אחרי דחייה: אותם נתונים בלי הקבוצה הבאה ברשימה (או null אם לא נשאר על מה לוותר).
@@ -773,6 +774,8 @@ const firebaseConfig = {
         store.remove('kebab_lbSkin');
         store.remove(ACCOUNT_KEY);
         store.remove(SYNC_DIRTY_KEY);
+        store.remove('kebab_kvk_save');               // משחק קבבים מול קולסקים שנשמר באמצע - של החשבון
+        accountDeleteOpen = false;
         applyingCloud = false;
         playerId = 'player_' + Date.now() + '_' + Math.random().toString(36).slice(2, 9);
         store.set('kebab_playerId', playerId);
@@ -875,6 +878,56 @@ const firebaseConfig = {
         (cloudTimer || store.get(SYNC_DIRTY_KEY) === '1' ? saveCloudNow() : Promise.resolve()).then(done, done);
     }
 
+    /* --- מחיקת החשבון: הסיסמה מאשרת, ואז נמחקים הרשומות בטבלאות, "מחובר עכשיו", ההתקדמות בענן והחשבון עצמו.
+           המכשיר חוזר להיות אורח חדש בלי ההתקדמות. דורש את כללי המחיקה ב-firestore.rules --- */
+    let accountDeleteOpen = false;
+    let deletingAccount = false;
+    function accountDelete() {
+        if (!accountUser || deletingAccount || !db) return;
+        const pwEl = document.getElementById('acc-del-pass');
+        const pw = pwEl ? pwEl.value : '';
+        if (!pw) { setAccountMsg('הקלידו את הסיסמה כדי לאשר'); sfx.err(); return; }
+        const user = accountUser;
+        const lbId = store.get(LB_ID_KEY) || playerId;
+        const btn = document.getElementById('acc-del-go');
+        if (btn) btn.disabled = true;
+        deletingAccount = true;
+        setAccountMsg('מוחק את החשבון...', true);
+        // לא שומרים יותר לענן בזמן המחיקה (אחרת המסמך של החשבון נוצר מחדש)
+        clearTimeout(cloudTimer); cloudTimer = null;
+        const wasReady = cloudReady;
+        cloudReady = false;
+        const cred = firebase.auth.EmailAuthProvider.credential(user.email || usernameToEmail(store.get(ACCOUNT_KEY) || ''), pw);
+        user.reauthenticateWithCredential(cred)
+            // קודם הרשומות בטבלאות ("מחובר עכשיו" - אם לא הצליח, לא נורא: נעלם לבד אחרי 5 דקות)
+            .then(() => Promise.all(Object.keys(LB_LOCAL_KEY).map(col => db.collection(col).doc(lbId).delete())
+                .concat(db.collection('presence').doc(lbId).delete().catch(() => {}))))
+            .then(() => db.collection('players').doc(user.uid).delete())
+            .then(() => user.delete())
+            .then(() => {
+                deletingAccount = false;
+                accountDeleteOpen = false;
+                accountUser = null;
+                accountMode = 'signup';
+                if (store.get(ACCOUNT_KEY)) resetToGuest();     // אולי כבר קרה ב-onAuthStateChanged
+                renderAccountUI();
+                showToast('החשבון נמחק');
+            })
+            .catch(err => {
+                console.error('מחיקת החשבון נכשלה:', err.code || '', err.message || err);
+                deletingAccount = false;
+                if (accountUser) {
+                    cloudReady = wasReady;
+                    if (cloudReady && store.get(SYNC_DIRTY_KEY) === '1') saveCloudNow();
+                }
+                if (btn) btn.disabled = false;
+                const code = (err && err.code) || '';
+                setAccountMsg(code === 'permission-denied' ? 'המחיקה חסומה כרגע בשרת. נסו שוב מאוחר יותר'
+                    : ['auth/wrong-password', 'auth/invalid-credential', 'auth/invalid-login-credentials'].includes(code) ? 'הסיסמה שגויה' : accountError(err));
+                sfx.err();
+            });
+    }
+
     function setSyncState(s) {
         syncState = s;
         const el = document.getElementById('account-sync');
@@ -896,6 +949,24 @@ const firebaseConfig = {
             add('div', 'account-text', 'המטבעות, הסקינים והשיאים שלך נשמרים בחשבון. אפשר להתחבר איתו מכל מכשיר.');
             const out = add('button', 'btn secondary', 'התנתקות');
             out.onclick = accountLogout;
+            if (!accountDeleteOpen) {
+                const del = add('button', 'account-del-link', 'מחיקת החשבון');
+                del.onclick = () => { accountDeleteOpen = true; renderAccountUI(); const p = document.getElementById('acc-del-pass'); if (p) p.focus(); };
+                return;
+            }
+            const warn = add('div', 'account-del-box');
+            const t = document.createElement('div'); t.className = 'account-del-title'; t.textContent = '🗑️ מחיקת החשבון לצמיתות';
+            const x = document.createElement('div'); x.className = 'account-text';
+            x.textContent = 'המטבעות, הסקינים, השיאים והרשומות שלך בטבלאות יימחקו מהשרת ומהמכשיר. אי אפשר לבטל או לשחזר את זה.';
+            warn.appendChild(t); warn.appendChild(x);
+            const pw = add('input'); pw.type = 'password'; pw.id = 'acc-del-pass'; pw.maxLength = 30; pw.placeholder = 'הסיסמה שלך, לאישור'; pw.autocomplete = 'current-password';
+            pw.addEventListener('keydown', e => { if (e.key === 'Enter') accountDelete(); });
+            const go = add('button', 'btn danger', 'מחיקה לצמיתות');
+            go.id = 'acc-del-go';
+            go.onclick = accountDelete;
+            const cancel = add('button', 'btn secondary', 'ביטול');
+            cancel.onclick = () => { if (deletingAccount) return; accountDeleteOpen = false; renderAccountUI(); };
+            add('div', 'account-msg').id = 'account-msg';
             return;
         }
         add('div', 'account-title', '🔐 חשבון שחקן');

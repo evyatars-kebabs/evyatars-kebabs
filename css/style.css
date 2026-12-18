@@ -978,6 +978,12 @@
         .account-msg { min-height: 1.2em; font-size: 0.8rem; text-align: center; margin-top: 6px; }
         .account-hint { font-size: 0.72rem; color: var(--muted); margin: -4px 0 8px; }
         .account-sync { font-size: 0.75rem; color: var(--muted); margin: 4px 0 10px; }
+        .account-del-link {
+            display: block; margin: 12px auto 0; padding: 4px 8px; border: 0; background: none; cursor: pointer;
+            color: #c98276; font-family: 'Rubik', sans-serif; font-size: 0.75rem; text-decoration: underline;
+        }
+        .account-del-box { margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--border-color); }
+        .account-del-title { font-size: 0.9rem; color: #ff6a5c; font-weight: 700; margin-bottom: 4px; }
         #player-stats .leaderboard-item { margin-bottom: 7px; }
 
         /* תוצאה */
