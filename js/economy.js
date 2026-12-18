@@ -60,7 +60,6 @@ const GAME_REWARD = {
     ninja:   { min: 10, great: 70 },
     kvk:     { min: 80, great: 1500 },
     hop:     { min: 80, great: 1200 },     // קבב ג'אמפ: מטרים
-    market:  { min: 600, great: 4000 }     // שוק התבלינים: רווח בש"ח
 };
 
 function rollCoupon(gameKey, score) {
