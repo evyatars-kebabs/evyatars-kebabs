@@ -67,6 +67,11 @@ function xpAdd(amount) {
     return { before, after: st.xp, gained: st.xp - before, levels };
 }
 
+// שיא אישי חדש במשחק שהסתיים הרגע (כל משחק חוץ מטריוויה): מכפיל את ה-XP ואת השליטה של המשחק (mastery.js)
+function xpIsNewBest(gameKey) {
+    const nb = window.__newBest;
+    return gameKey !== 'trivia' && !!nb && nb.key === XP_GAME_BEST[gameKey] && Date.now() - nb.t < 5000;
+}
 // XP למשחק שהסתיים + פירוט
 function xpForGame(gameKey, score) {
     if (!(score > 0)) return { total: 0, parts: [] };
@@ -79,10 +84,10 @@ function xpForGame(gameKey, score) {
     }
     const p = Math.round(40 * perf);
     if (p > 0) parts.push(['ביצוע', p]);
-    const nb = window.__newBest;
-    if (nb && nb.key === XP_GAME_BEST[gameKey] && Date.now() - nb.t < 5000) parts.push(['שיא אישי חדש!', 15]);
     const st = xpState(), today = typeof dailyDate === 'function' ? dailyDate() : new Date().toDateString();
     if (st.day !== today) { parts.push(['משחק ראשון היום', 25]); st.day = today; xpSave(st); }
+    const base = parts.reduce((s, x) => s + x[1], 0);
+    if (xpIsNewBest(gameKey)) parts.push(['🏆 שיא אישי ×2', base]);          // שיא אישי חדש: כל ה-XP של המשחק כפול
     return { total: parts.reduce((s, x) => s + x[1], 0), parts };
 }
 

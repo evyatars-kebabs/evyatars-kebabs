@@ -65,7 +65,8 @@ function mstPoints(k, score) { return score > 0 ? Math.min(200, Math.max(1, Math
 function mstOnGame(k, score) {
     const box = document.getElementById('mst-result');
     if (!mstGame(k)) { if (box) box.style.display = 'none'; return; }
-    const gained = mstPoints(k, score);
+    const dbl = typeof xpIsNewBest === 'function' && xpIsNewBest(k);        // שיא אישי חדש: שליטה כפולה
+    const gained = mstPoints(k, score) * (dbl ? 2 : 1);
     if (!gained) { if (box) box.style.display = 'none'; return; }
     const st = mstState();
     const before = st.pts[k], after = before + gained;
@@ -73,7 +74,7 @@ function mstOnGame(k, score) {
     const r0 = mstRankOf(before), r1 = mstRankOf(after);
     for (let r = r0 + 1; r <= r1; r++) st.pending.push(k + ':' + r);
     mstSave(st);
-    mstShowResult(k, before, after);
+    mstShowResult(k, before, after, dbl);
     if (r1 > r0) {
         if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(2000);
         mstCelebrateSoon(3600);
@@ -102,7 +103,7 @@ function mstFrac(pts) {
 
 /* ---------- במסך התוצאה: פס השליטה של המשחק שהסתיים ---------- */
 let mstResultTimer = [];
-function mstShowResult(k, before, after) {
+function mstShowResult(k, before, after, dbl) {
     let box = document.getElementById('mst-result');
     const anchor = document.getElementById('xp-result') || document.getElementById('result-desc');
     if (!box && anchor) { box = xpEl('div', 'mst-result'); box.id = 'mst-result'; }
@@ -127,7 +128,8 @@ function mstShowResult(k, before, after) {
     const sub = xpEl('div', 'mst-sub-wrap'); sub.appendChild(mstProgressLine(before));
     mid.appendChild(sub);
     box.appendChild(mid);
-    const plus = xpEl('div', 'mst-res-plus', '+' + (after - before));
+    const plus = xpEl('div', 'mst-res-plus', '+' + (after - before) + (dbl ? ' ×2' : ''));
+    if (dbl) plus.title = 'שיא אישי - שליטה כפולה';
     plus.dir = 'ltr';
     box.appendChild(plus);
 
