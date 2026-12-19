@@ -921,11 +921,45 @@ const firebaseConfig = {
            המכשיר חוזר להיות אורח חדש בלי ההתקדמות. דורש את כללי המחיקה ב-firestore.rules --- */
     let accountDeleteOpen = false;
     let deletingAccount = false;
+    // לחיצה על "מחיקה לצמיתות": קודם מסך "בטוחים?", וכפתור האישור נפתח רק אחרי ספירה של 5 שניות
+    const DELETE_WAIT = 5;
     function accountDelete() {
-        if (!accountUser || deletingAccount || !db) return;
+        if (!accountUser || deletingAccount || !db || document.getElementById('acc-del-confirm')) return;
         const pwEl = document.getElementById('acc-del-pass');
         const pw = pwEl ? pwEl.value : '';
         if (!pw) { setAccountMsg('הקלידו את הסיסמה כדי לאשר'); sfx.err(); return; }
+        setAccountMsg('');
+        if (pwEl) pwEl.blur();
+        const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+        const ov = el('div', 'acc-del-confirm'); ov.id = 'acc-del-confirm';
+        ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true');
+        const card = el('div', 'acc-del-confirm-card');
+        card.appendChild(el('div', 'acc-del-confirm-icon', '⚠️'));
+        card.appendChild(el('h3', '', 'בטוחים שרוצים למחוק את החשבון?'));
+        const who = el('div', 'acc-del-confirm-user', safeName(store.get(ACCOUNT_KEY) || ''));
+        card.appendChild(who);
+        card.appendChild(el('p', '', 'כל המטבעות, הסקינים, השיאים והרשומות בטבלאות יימחקו לתמיד. אי אפשר לבטל את זה ואי אפשר לשחזר את החשבון.'));
+        const yes = el('button', 'btn danger');
+        const no = el('button', 'btn secondary', 'לא, השאירו לי את החשבון');
+        card.appendChild(yes); card.appendChild(no);
+        ov.appendChild(card);
+        document.body.appendChild(ov);
+        let left = DELETE_WAIT, timer = null;
+        const paint = () => {
+            yes.disabled = left > 0;
+            yes.textContent = left > 0 ? 'כן, מחקו את החשבון שלי (' + left + ')' : 'כן, מחקו את החשבון שלי';
+        };
+        const close = () => { clearInterval(timer); ov.remove(); };
+        paint();
+        timer = setInterval(() => { left--; paint(); if (left <= 0) clearInterval(timer); }, 1000);
+        yes.onclick = () => { if (left > 0 || !accountUser) return; close(); accountDeleteNow(pw); };
+        no.onclick = close;
+        ov.addEventListener('click', e => { if (e.target === ov) close(); });
+        no.focus();
+    }
+
+    function accountDeleteNow(pw) {
+        if (!accountUser || deletingAccount || !db) return;
         const user = accountUser;
         const lbId = store.get(LB_ID_KEY) || playerId;
         const btn = document.getElementById('acc-del-go');
