@@ -65,8 +65,8 @@ function lcClaim(n) {
     const r = lcTierReward(n); let msg;
     if (r.coins) { addCoins(r.coins); msg = '+' + r.coins + ' 🪙'; if (typeof renderCoinBadges === 'function') renderCoinBadges(); }
     else if (r.xp) { xpAdd(r.xp); msg = '+' + r.xp + ' XP ⭐'; }
-    else if (r.frame) { s.claimed[n] = 1; lcPersist(); lcWear(n, true); msg = 'מסגרת HUSS לתמונת הפרופיל 🖼️'; }
-    else if (r.title) { s.claimed[n] = 1; lcPersist(); lcWear(n, true); msg = 'התואר "' + HUSS_TITLE + '" 🏅'; }
+    else if (r.frame) { s.claimed[n] = 1; lcPersist(); hussGrant('frame'); lcWear(n, true); msg = 'מסגרת HUSS לתמונת הפרופיל 🖼️'; }
+    else if (r.title) { s.claimed[n] = 1; lcPersist(); hussGrant('title'); lcWear(n, true); msg = 'התואר "' + HUSS_TITLE + '" 🏅'; }
     else { const owned = getOwnedSkins(); owned.add(r.skin); saveOwnedSkins(owned); msg = skinById(r.skin).name; }
     s.claimed[n] = 1; lcPersist();
     sfx.buy(); if (typeof confettiBurst === 'function') confettiBurst(r.skin || r.frame || r.title ? 40 : 22);

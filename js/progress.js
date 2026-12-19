@@ -31,6 +31,22 @@ function xpTitles(lvl) {
 const HUSS_TITLE = 'מאסטר HUSS', HUSS_FRAME = 'huss';
 const xpTitleOk = t => typeof t === 'string' && (XP_TITLES.some(x => x[1] === t) || /^קבב מאסטר ★\d{1,4}$/.test(t) || t === 'אדון הקבביה' || t === HUSS_TITLE);
 const xpFrameOk = f => XP_FRAMES.some(x => x[1] === f) || f === 'master' || f === HUSS_FRAME;
+/* הבעלות על פרסי HUSS נשמרת גם ב-kebab_xp (שנשמר בחשבון מההתחלה), כי ההתקדמות בחתול ארוך (kebab_lc) נשמרה רק במכשיר
+   עד 16.12.2026, והתנתקות מחקה אותה. מסגרת / תואר נחשבים שלכם אם: סומנו כאן, נאספו בחתול ארוך, או שאתם עונדים אותם עכשיו
+   (אפשר לקבל אותם רק באיסוף). מה שנמצא - נרשם כאן כדי שלא ייעלם שוב */
+function hussOwned(kind) {
+    const st = xpState();
+    if (st.huss[kind]) return true;
+    const worn = kind === 'frame' ? st.frame === HUSS_FRAME : st.title === HUSS_TITLE;
+    const claimed = typeof lcHussUnlocked === 'function' && lcHussUnlocked(kind);
+    if (!worn && !claimed) return false;
+    hussGrant(kind);
+    return true;
+}
+function hussGrant(kind) {
+    const st = xpState(); if (st.huss[kind]) return false;
+    st.huss[kind] = 1; xpSave(st); return true;
+}
 const xpMilestone = L => XP_TITLES.some(x => x[0] === L) || XP_FRAMES.some(x => x[0] === L) || (L > 100 && (L - 100) % 25 === 0);
 const xpCoinsFor = L => Math.min(20 + 5 * L, 250) + (xpMilestone(L) ? 300 : 0);
 
@@ -43,10 +59,12 @@ function xpState() {
     st.pending = Array.isArray(st.pending) ? st.pending.filter(n => Number.isInteger(n) && n > 1) : [];
     if (!xpTitleOk(st.title)) st.title = XP_TITLES[0][1];
     if (st.frame && !xpFrameOk(st.frame)) st.frame = '';
+    const h = st.huss && typeof st.huss === 'object' ? st.huss : {};
+    st.huss = { frame: h.frame ? 1 : 0, title: h.title ? 1 : 0 };      // פרסי HUSS שנאספו (ראו hussOwned)
     return st;
 }
 function xpSave(st) {
-    store.set(XP_KEY, JSON.stringify({ xp: st.xp, lvl: st.lvl, title: st.title, frame: st.frame || '', day: st.day || '', seeded: !!st.seeded, pending: st.pending }));
+    store.set(XP_KEY, JSON.stringify({ xp: st.xp, lvl: st.lvl, title: st.title, frame: st.frame || '', day: st.day || '', seeded: !!st.seeded, pending: st.pending, huss: st.huss || { frame: 0, title: 0 } }));
 }
 function xpLevel() { return xpLevelOf(xpState().xp).lvl; }
 // לתצוגה בטבלאות השיאים
@@ -356,7 +374,7 @@ function renderXpProfile() {
         if (open) c.onclick = () => { const s = xpState(); s.title = MST_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(1500); };
         tl.appendChild(c);
     }
-    if (typeof lcHussUnlocked === 'function' && lcHussUnlocked('title')) {       // התואר של אירוע HUSS (שלב 200 בחתול ארוך) - מוצג רק אחרי שנפתח
+    if (hussOwned('title')) {       // התואר של אירוע HUSS (שלב 200 בחתול ארוך) - מוצג רק אחרי שנפתח
         const c = xpEl('button', 'xp-pick hussmaster-title' + (st.title === HUSS_TITLE ? ' on' : ''), HUSS_TITLE);
         c.onclick = () => { const s = xpState(); s.title = HUSS_TITLE; xpSave(s); sfx.tap(); renderXpProfile(); renderXpCard(); if (typeof syncLeaderboardSkin === 'function') syncLeaderboardSkin(150); };
         tl.appendChild(c);
@@ -367,9 +385,9 @@ function renderXpProfile() {
     const fl = xpEl('div', 'xp-frames');
     const frames = [[1, '', 'בלי']].concat(XP_FRAMES);
     if (typeof mstAllMaster === 'function') frames.push([0, MST_FRAME, 'מאסטר']);
-    if (typeof lcHussUnlocked === 'function' && lcHussUnlocked('frame')) frames.push([0, HUSS_FRAME, 'HUSS']);       // מסגרת HUSS מוצגת רק אחרי שנפתחה
+    if (hussOwned('frame')) frames.push([0, HUSS_FRAME, 'HUSS']);       // מסגרת HUSS מוצגת רק אחרי שנפתחה
     frames.forEach(([lv, id, name]) => {
-        const open = id === 'master' ? mstAllMaster() : id === HUSS_FRAME ? (typeof lcHussUnlocked === 'function' && lcHussUnlocked('frame')) : lv <= l.lvl;
+        const open = id === 'master' ? mstAllMaster() : id === HUSS_FRAME ? hussOwned('frame') : lv <= l.lvl;
         const c = xpEl('button', 'xp-frame-pick' + ((st.frame || '') === id ? ' on' : '') + (open ? '' : ' locked'));
         c.appendChild(xpAvatar(currentSkinId(), id, 0, 40));
         c.appendChild(xpEl('small', '', open ? name : id === 'master' ? '🔒 מאסטר' : id === HUSS_FRAME ? '🔒 חתול 150' : '🔒 רמה ' + lv));

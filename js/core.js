@@ -785,7 +785,8 @@ const firebaseConfig = {
             adoptLeaderboardId(user);
             cloudReady = true;
             if (!cloud || !cloud.data || localNewer) saveCloudNow(); else setSyncState('saved');
-            pushBestScores();
+            // קודם בודקים ברשומות בטבלאות אם היו לחשבון מסגרת / תואר HUSS, ורק אז שולחים שיאים (שכותבים מעליהן את המסגרת והתואר של עכשיו)
+            recoverHussFromBoards().then(() => { if (accountUser && accountUser.uid === user.uid) pushBestScores(); });
             renderAccountUI();
         }).catch(err => {
             console.error('שגיאה בטעינת החשבון:', err.code || '', err.message || err);
@@ -806,6 +807,27 @@ const firebaseConfig = {
         }, 1500);                                       // רגע לחיבור להתייצב
     });
     window.addEventListener('offline', () => { if (accountUser && cloudReady) setSyncState('offline'); });
+
+    /* פרסי HUSS שנעלמו: הרשומות של השחקן בטבלאות שומרות את המסגרת והתואר שהוא ענד. מי שענד שם את המסגרת או התואר של HUSS -
+       אסף אותם בחתול ארוך, אז מחזירים לו אותם (ההתקדמות בחתול ארוך נשמרה רק במכשיר עד 16.12.2026 ונמחקה בהתנתקות) */
+    function recoverHussFromBoards() {
+        if (!db || typeof hussOwned !== 'function' || (hussOwned('frame') && hussOwned('title'))) return Promise.resolve();
+        const id = playerId;
+        return Promise.all(Object.keys(LB_LOCAL_KEY).map(col => db.collection(col).doc(id).get().then(d => d.exists ? d.data() : null, () => null)))
+            .then(rows => {
+                if (id !== playerId) return;
+                let got = false;
+                rows.forEach(d => {
+                    if (!d) return;
+                    if (d.frame === HUSS_FRAME && hussGrant('frame')) got = true;
+                    if (d.title === HUSS_TITLE && hussGrant('title')) got = true;
+                });
+                if (got) {
+                    if (typeof renderXpProfile === 'function') renderXpProfile();
+                    if (typeof showToast === 'function') showToast('🏀 פרסי HUSS שלכם חזרו לפרופיל');
+                }
+            }).catch(() => { /* ננסה בהתחברות הבאה */ });
+    }
 
     function resetToGuest() {
         applyingCloud = true;
