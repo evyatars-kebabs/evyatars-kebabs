@@ -352,7 +352,7 @@ const SK_BG = {
         c.fillStyle = '#e8262a'; c.fillRect(0, H * 0.93, W, H * 0.07);
         c.fillStyle = '#1f4fa8'; c.fillRect(0, H * 0.91, W, H * 0.02);
     },
-    deni: (c, W, H, t) => bgCourt(c, W, H, t, '#e03a3e', '#e03a3e', '#ffffff'),        // דני: אולם של פורטלנד
+    deni: (c, W, H, t) => bgCourt(c, W, H, t, '#b3202a', '#f2a22a', '#fff3c4'),        // דני: האולם של קבב סטארס
     deni_israel: (c, W, H, t) => bgCourt(c, W, H, t, '#0038b8', '#0038b8', '#ffffff'),
     kebabgod(c, W, H, t) {                                      // אל השווארמה: גן עדן זהוב עם שיפודים מרחפים
         bgLinear(c, W, H, ['#fff2c4', '#ffc95a', '#e88a1a']);
@@ -488,10 +488,7 @@ const SK_BG = {
         c.fillStyle = '#1a0d2a'; c.fillRect(0, H * 0.9, W, H * 0.1);
         bgFallers(c, W, H, t, 12, 311, (x, y, i) => bgSparkle(c, x, y, 2.6, i % 2 ? 'rgba(255,255,255,0.85)' : 'rgba(214,180,255,0.85)'), 14);
     },
-    lebron: (c, W, H, t) => bgCourt(c, W, H, t, '#552583', '#fdb927', '#552583'),    // לברון: אולם בצבעי הקבוצה
-    lebron_heat: (c, W, H, t) => bgCourt(c, W, H, t, '#98002e', '#d6243a', '#f9a01b'),
-    lebron_cavs: (c, W, H, t) => bgCourt(c, W, H, t, '#6f263d', '#ffb81c', '#041e42'),
-    lebron_sixers: (c, W, H, t) => bgCourt(c, W, H, t, '#006bb6', '#ed174c', '#ffffff'),
+    lebron: (c, W, H, t) => bgCourt(c, W, H, t, '#b3202a', '#f2a22a', '#fff3c4'),    // ג'יימס: האולם של קבב סטארס
     tupac(c, W, H, t) {                                         // טופאק: דף מחברת עם שרבוטים בעיפרון
         bgLinear(c, W, H, ['#f3efe5', '#e2dccd']);
         c.strokeStyle = 'rgba(90,140,200,0.25)'; c.lineWidth = 1;
@@ -660,6 +657,8 @@ const SK_BG = {
     }
 };
 ['tmnt_leo', 'tmnt_don', 'tmnt_raph', 'tmnt_mikey'].forEach(id => { SK_BG[id] = SK_BG.tmnt_sewer; });
+SK_BG.nir_kebab = SK_BG.deni;
+SK_BG.lebron_usa = (c, W, H, t) => bgCourt(c, W, H, t, '#1c2340', '#c8102e', '#ffffff');   // ג'יימס בנבחרת: אולם בכחול-אדום
 SK_BG.nir_champ = (c, W, H, t, sk) => {                         // ניר האלוף: אולם + קונפטי זהב
     SK_BG.nir(c, W, H, t, sk);
     bgFallers(c, W, H, t, 22, 321, (x, y, i) => { c.fillStyle = i % 2 ? '#ffd23d' : '#ffffff'; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillRect(-3, -1.5, 6, 3); c.restore(); }, 30);

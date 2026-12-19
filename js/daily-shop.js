@@ -85,7 +85,7 @@ function saveOwnedSkins(set) {
     store.set(SKINS_KEY, JSON.stringify(Array.from(set).filter(x => x !== 'classic')));
 }
 function getEquippedSkinId() {
-    const id = store.get(SKIN_EQ_KEY) || 'classic';
+    const id = skinAlias(store.get(SKIN_EQ_KEY) || 'classic');
     return (SV_SKINS.some(s => s.id === id) && getOwnedSkins().has(id)) ? id : 'classic';
 }
 

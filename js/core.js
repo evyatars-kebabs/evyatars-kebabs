@@ -264,6 +264,7 @@ const firebaseConfig = {
     const lbAvatarCache = {};
     function lbAvatar(id) {
         if (typeof skinById !== 'function' || typeof getPreview !== 'function') return null;
+        if (typeof skinAlias === 'function') id = skinAlias(id);
         if (!SV_SKINS.some(x => x.id === id)) id = 'classic';
         if (!lbAvatarCache[id]) {
             const cv = document.createElement('canvas');
