@@ -9,10 +9,12 @@ service cloud.firestore {
       return col in ['leaderboard', 'leaderboard_goods', 'leaderboard_shvartz', 'leaderboard_ninja', 'leaderboard_kvk', 'leaderboard_delivery', 'leaderboard_turtles', 'leaderboard_hop'];
     }
     // רשומה בטבלה: שם, ניקוד, זמן, הסקין שנבחר, יתרת המטבעות (לפרופיל), הצוות באירוע, הרמה / התואר / המסגרת,
-    // ודרגות השליטה בכל המשחקים (ספרה 0-5 לכל משחק; 7 ברשומות ישנות, 8 מאז קבב ג'אמפ)
+    // ודרגות השליטה בכל המשחקים (ספרה 0-5 לכל משחק; 7 ברשומות ישנות, 8 מאז קבב ג'אמפ),
+    // ו-owner: מזהה החשבון שהרשומה שלו (רק החשבון הזה יכול למחוק אותה)
     function validEntry(d) {
       return d.keys().hasAll(['name', 'score'])
-        && d.keys().hasOnly(['name', 'score', 'timestamp', 'skin', 'coins', 'team', 'lvl', 'title', 'frame', 'mst'])
+        && d.keys().hasOnly(['name', 'score', 'timestamp', 'skin', 'coins', 'team', 'lvl', 'title', 'frame', 'mst', 'owner'])
+        && (!('owner' in d) || (d.owner is string && d.owner.size() <= 128))
         && d.name is string && d.name.size() <= 20
         && d.score is number && d.score >= 0 && d.score <= 1000000
         && (!('timestamp' in d) || d.timestamp is timestamp)
@@ -25,13 +27,36 @@ service cloud.firestore {
         && (!('mst' in d) || (d.mst is string && d.mst.matches('^[0-5]{7,8}$')));
     }
 
+    // אפשר לסמן רשומה כשייכת רק לחשבון שמחובר עכשיו
+    function newOwnerOk() {
+      return !('owner' in request.resource.data)
+        || (request.auth != null && request.resource.data.owner == request.auth.uid);
+    }
+    // רשומה שכבר שייכת לחשבון נשארת שלו
+    function ownerKept() {
+      return ('owner' in resource.data && request.resource.data.get('owner', '') == resource.data.owner)
+        || (!('owner' in resource.data) && newOwnerOk());
+    }
+    // מזהה הטבלאות ששמור בחשבון (players/{uid}.data.kebab_lbId) - לרשומות ישנות שעוד לא סומנו
+    function lbIdOfAccount() {
+      return get(/databases/$(database)/documents/players/$(request.auth.uid)).data.data.get('kebab_lbId', '');
+    }
+    function ownsId(id) {
+      return request.auth != null && (id == request.auth.uid || lbIdOfAccount() == id);
+    }
+
     match /{col}/{playerId} {
       allow read: if isBoard(col);
-      allow create: if isBoard(col) && validEntry(request.resource.data);
+      allow create: if isBoard(col) && validEntry(request.resource.data) && newOwnerOk();
       // עדכון שם / סקין / שיא חדש - הניקוד לא יכול לרדת
       allow update: if isBoard(col) && validEntry(request.resource.data)
-                    && request.resource.data.score >= resource.data.score;
-      allow delete: if false;
+                    && request.resource.data.score >= resource.data.score
+                    && ownerKept();
+      // מחיקת חשבון: החשבון מוחק את הרשומות שלו
+      allow delete: if isBoard(col) && request.auth != null
+                    && (resource == null
+                        || resource.data.get('owner', '') == request.auth.uid
+                        || (!('owner' in resource.data) && ownsId(playerId)));
     }
 
     // ---------- מי מחובר עכשיו (js/presence.js) ----------
@@ -41,7 +66,7 @@ service cloud.firestore {
       allow create, update: if request.resource.data.keys().hasOnly(['name', 't'])
                             && request.resource.data.name is string && request.resource.data.name.size() <= 20
                             && request.resource.data.t == request.time;
-      allow delete: if false;
+      allow delete: if ownsId(pid);       // מחיקת חשבון
     }
 
     // ---------- שמירת ההתקדמות של חשבון ----------
@@ -52,7 +77,7 @@ service cloud.firestore {
                             && request.resource.data.keys().hasOnly(['username', 'data', 'updatedAt'])
                             && request.resource.data.username is string && request.resource.data.username.size() <= 20
                             && request.resource.data.data is map;
-      allow delete: if false;
+      allow delete: if request.auth != null && request.auth.uid == uid;      // מחיקת חשבון
     }
 
     // ---------- אירוע קהילתי: צבי הנינג'ה ----------
