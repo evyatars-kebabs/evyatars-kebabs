@@ -106,13 +106,28 @@ const firebaseConfig = {
 
     // שמירת שיא בלי לקרוא קודם מהשרת: כותבים רק כשהשיא המקומי השתפר (או force - למשל בהתחברות לחשבון).
     // הכללים בשרת לא מאפשרים לניקוד לרדת, אז אם בשרת כבר יש שיא גבוה יותר הכתיבה פשוט נדחית.
-    // שמירה שנכשלה (אין חיבור / נגמרה המכסה) נשמרת בצד ונשלחת שוב בפתיחה הבאה של האפליקציה.
+    // כל שיא נכנס קודם לתור במכשיר (kebab_lbPending) ויוצא ממנו רק אחרי שהשרת אישר. כך שיא שנקבע בלי אינטרנט
+    // (או שהאפליקציה נסגרה לפני שהשמירה הגיעה) נשלח כשהחיבור חוזר או בפתיחה הבאה.
     const LB_PENDING_KEY = 'kebab_lbPending';
     function lbPending() { try { return JSON.parse(store.get(LB_PENDING_KEY) || '{}') || {}; } catch (e) { return {}; } }
+    function lbQueue(col, score) {
+        const pend = lbPending();
+        if ((pend[col] || 0) >= score) return;
+        pend[col] = score; store.set(LB_PENDING_KEY, JSON.stringify(pend));
+    }
+    function lbUnqueue(col, score) {           // רק אם בינתיים לא נכנס לתור שיא גבוה יותר
+        const pend = lbPending();
+        if (!(col in pend) || pend[col] > score) return;
+        delete pend[col]; store.set(LB_PENDING_KEY, JSON.stringify(pend));
+    }
+    const isOffline = () => typeof navigator !== 'undefined' && navigator.onLine === false;
+    const lbSending = {};                       // טבלה -> הניקוד שנשלח כרגע (לא שולחים אותו שוב במקביל)
     function saveBestScore(collectionName, score, localKey, force) {
         const prevBest = parseInt(store.get(localKey)) || 0;
         saveLocalBest(localKey, score);
         if (!db || score <= 0 || (!force && score <= prevBest)) return Promise.resolve();
+        lbQueue(collectionName, score);
+        if (isOffline() || lbSending[collectionName] >= score) return Promise.resolve();   // יישלח כשהחיבור יחזור
 
         const userRef = db.collection(collectionName).doc(playerId);
         const entry = { name: playerName, score, timestamp: firebase.firestore.FieldValue.serverTimestamp() };
@@ -125,24 +140,28 @@ const firebaseConfig = {
             }
             throw err;
         });
+        lbSending[collectionName] = score;
         const p = attempt(lbExtras())
             .then(() => {
-                const pend = lbPending(); delete pend[collectionName]; store.set(LB_PENDING_KEY, JSON.stringify(pend));
+                lbUnqueue(collectionName, score);
                 lbPatchCache(collectionName, { score, name: playerName, ts: Date.now() });
                 delete profileCache[playerId];
             })
             .catch(err => {
-                if (err && err.code === 'permission-denied') return;      // בשרת כבר יש שיא גבוה יותר
+                if (err && err.code === 'permission-denied') { lbUnqueue(collectionName, score); return; }   // בשרת כבר יש שיא גבוה יותר
                 console.error("שגיאה בשמירה בענן (" + collectionName + "):", err.code || '', err.message || err);
-                const pend = lbPending(); pend[collectionName] = Math.max(pend[collectionName] || 0, score); store.set(LB_PENDING_KEY, JSON.stringify(pend));
-            }).then(() => { pendingSaves.delete(p); });
+            }).then(() => {
+                pendingSaves.delete(p);
+                if (lbSending[collectionName] === score) delete lbSending[collectionName];
+            });
 
         pendingSaves.add(p);
         return p;
     }
     function retryPendingScores() {
+        if (isOffline()) return;
         const pend = lbPending();
-        Object.entries(pend).forEach(([col, sc]) => { if (LB_LOCAL_KEY[col]) saveBestScore(col, sc, LB_LOCAL_KEY[col], true); });
+        Object.entries(pend).forEach(([col, sc]) => { if (LB_LOCAL_KEY[col] && sc > 0) saveBestScore(col, sc, LB_LOCAL_KEY[col], true); });
     }
     // מעדכנים את הטבלה שכבר נטענה במקום לטעון אותה שוב (חוסך עד 100 קריאות אחרי כל משחק)
     function lbPatchCache(col, upd) {
@@ -548,6 +567,10 @@ const firebaseConfig = {
             else render(cached.rows);
             return;
         }
+        if (isOffline()) {
+            showMsg('📴 אין חיבור לאינטרנט. אפשר להמשיך לשחק - השיאים שלך יישלחו לטבלה כשהחיבור יחזור.', '#f85149', true);
+            return;
+        }
         showMsg('טוען נתונים...', '#b9a38e', false);
 
         // מחכים לשמירות שעדיין בדרך (כדי שהשיא שהרגע נקבע יופיע), ובכל מקרה לא יותר מ-8 שניות.
@@ -593,6 +616,8 @@ const firebaseConfig = {
                     ? 'אין הרשאה לקרוא את הטבלה (בדקו את כללי Firestore)'
                     : err.code === 'resource-exhausted'
                     ? 'השרת הגיע למגבלת השימוש היומית. הטבלה תחזור מחר.'
+                    : isOffline()
+                    ? '📴 אין חיבור לאינטרנט. אפשר להמשיך לשחק - השיאים שלך יישלחו לטבלה כשהחיבור יחזור.'
                     : 'לא הצלחנו לטעון את הטבלה. בדקו את החיבור לאינטרנט.';
                 showMsg(msg, '#f85149', true);
             });
@@ -710,6 +735,7 @@ const firebaseConfig = {
         clearTimeout(cloudTimer);
         cloudTimer = null;
         if (!accountUser || !cloudReady || !db) return Promise.resolve();
+        if (isOffline()) { setSyncState('offline'); return Promise.resolve(); }     // נשמר במכשיר ועולה כשהחיבור חוזר
         const uid = accountUser.uid;
         return db.collection('players').doc(uid).set({
             username: store.get(ACCOUNT_KEY) || '',
@@ -761,10 +787,23 @@ const firebaseConfig = {
             renderAccountUI();
         }).catch(err => {
             console.error('שגיאה בטעינת החשבון:', err.code || '', err.message || err);
-            setSyncState(err.code === 'permission-denied' ? 'denied' : 'error');
+            setSyncState(err.code === 'permission-denied' ? 'denied' : (isOffline() || err.code === 'unavailable') ? 'offline' : 'error');
             renderAccountUI();
         });
     }
+
+    // החיבור חזר: טוענים את החשבון אם לא הצלחנו קודם, מעלים התקדמות שנשמרה רק במכשיר ושולחים שיאים שחיכו בתור
+    window.addEventListener('online', () => {
+        setTimeout(() => {
+            if (isOffline()) return;
+            if (accountUser && !cloudReady && db) onAccountSignedIn(accountUser);   // שולח בעצמו גם את השיאים
+            else {
+                if (accountUser && cloudReady && store.get(SYNC_DIRTY_KEY) === '1') saveCloudNow();
+                retryPendingScores();
+            }
+        }, 1500);                                       // רגע לחיבור להתייצב
+    });
+    window.addEventListener('offline', () => { if (accountUser && cloudReady) setSyncState('offline'); });
 
     function resetToGuest() {
         applyingCloud = true;
@@ -880,7 +919,8 @@ const firebaseConfig = {
         const el = document.getElementById('account-sync');
         if (!el) return;
         el.textContent = { loading: '⏳ טוען את ההתקדמות...', saving: '⏳ שומר...', saved: '☁️ ההתקדמות שמורה בחשבון', error: '⚠️ השמירה נכשלה - ננסה שוב בשינוי הבא',
-                          denied: '⚠️ השמירה בענן חסומה כרגע בשרת. ההתקדמות נשמרת במכשיר בינתיים' }[s] || '';
+                          denied: '⚠️ השמירה בענן חסומה כרגע בשרת. ההתקדמות נשמרת במכשיר בינתיים',
+                          offline: '📴 אין חיבור לאינטרנט - ההתקדמות נשמרת במכשיר ותעלה לחשבון כשהחיבור יחזור' }[s] || '';
     }
 
     function renderAccountUI() {
