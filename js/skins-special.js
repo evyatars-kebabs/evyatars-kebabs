@@ -692,6 +692,9 @@ const KEBAB_STARS = { base: '#b3202a', stripes: [[30, '#f2a22a'], [10, '#fff3c4'
     text: 'KEBAB STARS', textCol: '#fff3c4', numFill: '#f2c230', numStroke: '#5a1408', kebab: true };
 const DENI_ISRAEL = { base: '#f7f8fc', stripes: [[30, '#0038b8'], [10, '#7fa6ff']], trim: ['#0038b8', '#ffffff'],
     text: 'ISRAEL', textCol: '#0038b8', numFill: '#0038b8', numStroke: '#ffffff', star: true, num: '10' };
+// נבחרת ארה"ב - גופייה לבנה עם כיתוב כחול כהה, פסים אדומים וכוכב (בלי סמל של איגוד הכדורסל)
+const USA_JERSEY = { base: '#f7f8fc', stripes: [[30, '#bf0d3e'], [10, '#0a2240']], trim: ['#0a2240', '#bf0d3e'],
+    text: 'USA', textCol: '#0a2240', numFill: '#0a2240', numStroke: '#bf0d3e', usaStar: true, num: '99' };
 
 // מגן דוד קטן (שני משולשים חופפים)
 function skStarOfDavid(c, x, y, r, col, lw) {
@@ -769,6 +772,7 @@ function skJerseyBody(c, sk, t, J) {
     c.restore();
     if (J.star) skStarOfDavid(c, 54, 128, 13, J.textCol, 3.5);
     if (J.kebab) skMiniKebab(c, 54, 128, 34, 0.5);
+    if (J.usaStar) skStar(c, 54, 128, 13, '#bf0d3e', 0);
 }
 
 // ניר - שיער חום פרוע עם פוני על המצח, בגופיית נבחרת ישראל מספר 7

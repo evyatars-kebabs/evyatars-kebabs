@@ -658,6 +658,7 @@ const SK_BG = {
 };
 ['tmnt_leo', 'tmnt_don', 'tmnt_raph', 'tmnt_mikey'].forEach(id => { SK_BG[id] = SK_BG.tmnt_sewer; });
 SK_BG.nir_kebab = SK_BG.deni;
+SK_BG.lebron_usa = (c, W, H, t) => bgCourt(c, W, H, t, '#0a2240', '#bf0d3e', '#ffffff');   // ג'יימס בנבחרת: אולם בכחול-אדום
 SK_BG.nir_champ = (c, W, H, t, sk) => {                         // ניר האלוף: אולם + קונפטי זהב
     SK_BG.nir(c, W, H, t, sk);
     bgFallers(c, W, H, t, 22, 321, (x, y, i) => { c.fillStyle = i % 2 ? '#ffd23d' : '#ffffff'; c.save(); c.translate(x, y); c.rotate(t * 3 + i); c.fillRect(-3, -1.5, 6, 3); c.restore(); }, 30);

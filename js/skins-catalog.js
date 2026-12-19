@@ -511,6 +511,14 @@ const CHEDDAR_VARIANTS = {
     SKIN_GROUPS.deni = [{ id: 'deni', label: '🥙 קבב סטארס' }, { id: 'deni_israel', label: '🇮🇱 נבחרת' }];
 })();
 
+// ג'יימס בגופיית נבחרת ארה"ב - נפתח באותו קוד
+(() => {
+    const base = SV_SKINS.find(x => x.id === 'lebron');
+    SV_SKINS.push(Object.assign({}, base, { id: 'lebron_usa', name: 'ג\'יימס - נבחרת ארה"ב', variantOf: 'lebron', jersey: USA_JERSEY,
+        aura: { color: '#3a7bff', alpha: 0.48, rings: true } }));
+    SKIN_GROUPS.lebron = [{ id: 'lebron', label: '🥙 קבב סטארס' }, { id: 'lebron_usa', label: '🇺🇸 נבחרת' }];
+})();
+
 // סקינים שהוסרו או אוחדו: מי שבחר אחד מהם עובר לסקין שמחליף אותו
 const SKIN_ALIASES = { lebron_heat: 'lebron', lebron_cavs: 'lebron', lebron_sixers: 'lebron' };
 function skinAlias(id) { return SKIN_ALIASES[id] || id; }
