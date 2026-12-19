@@ -687,10 +687,11 @@ function skMouseFront(c, sk, st) {
     c.restore();
 }
 
-const DENI_PORTLAND = { base: '#121216', stripes: [[30, '#e03a3e'], [10, '#ffffff']], trim: ['#ffffff', '#e03a3e'],
-    text: 'PORTLAND', textCol: '#ffffff', numFill: '#e03a3e', numStroke: '#ffffff' };
+// קבב סטארס - הקבוצה של הקבביה: גופייה אדומה כמו רוטב חריף, פסים בצבעי לאפה ושיפוד קבב על החזה
+const KEBAB_STARS = { base: '#b3202a', stripes: [[30, '#f2a22a'], [10, '#fff3c4']], trim: ['#f2a22a', '#fff3c4'],
+    text: 'KEBAB STARS', textCol: '#fff3c4', numFill: '#f2c230', numStroke: '#5a1408', kebab: true };
 const DENI_ISRAEL = { base: '#f7f8fc', stripes: [[30, '#0038b8'], [10, '#7fa6ff']], trim: ['#0038b8', '#ffffff'],
-    text: 'ISRAEL', textCol: '#0038b8', numFill: '#0038b8', numStroke: '#ffffff', star: true };
+    text: 'ISRAEL', textCol: '#0038b8', numFill: '#0038b8', numStroke: '#ffffff', star: true, num: '10' };
 
 // מגן דוד קטן (שני משולשים חופפים)
 function skStarOfDavid(c, x, y, r, col, lw) {
@@ -757,7 +758,9 @@ function skJerseyBody(c, sk, t, J) {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     c.font = 'bold 30px "Arial Black", Arial, sans-serif';
     c.fillStyle = J.textCol;
-    c.fillText(J.text, 0, 178);
+    const tw = c.measureText(J.text).width, maxW = 168;            // כיתוב ארוך מתכווץ לרוחב הגופייה
+    if (tw > maxW) { c.save(); c.translate(0, 178); c.scale(maxW / tw, maxW / tw); c.fillText(J.text, 0, 0); c.restore(); }
+    else c.fillText(J.text, 0, 178);
     c.font = 'bold 74px "Arial Black", Arial, sans-serif';
     c.lineWidth = 7; c.strokeStyle = J.numStroke; c.lineJoin = 'round';
     const num = J.num === undefined ? '8' : J.num;              // '' = גופייה בלי מספר
@@ -765,6 +768,7 @@ function skJerseyBody(c, sk, t, J) {
     c.fillStyle = J.numFill; c.fillText(num, 0, 246);
     c.restore();
     if (J.star) skStarOfDavid(c, 54, 128, 13, J.textCol, 3.5);
+    if (J.kebab) skMiniKebab(c, 54, 128, 34, 0.5);
 }
 
 // ניר - שיער חום פרוע עם פוני על המצח, בגופיית נבחרת ישראל מספר 7
@@ -831,15 +835,7 @@ function skNirFront(c, sk, st) {
     }
 }
 
-// לברון - גופיית הלייקרס מספר 23 (וגרסאות במיאמי, קליבלנד ופילדלפיה), זקן מלא קצר וכתר זהב עם שיפודי קבב קטנים במקום יהלומים
-const LEBRON_LAKERS = { base: '#fdb927', stripes: [[30, '#552583'], [10, '#ffffff']], trim: ['#552583', '#ffffff'],
-    text: 'LAKERS', textCol: '#552583', numFill: '#552583', numStroke: '#ffffff', num: '23' };
-const LEBRON_HEAT = { base: '#121214', stripes: [[30, '#d6243a'], [10, '#f9a01b']], trim: ['#d6243a', '#f9a01b'],
-    text: 'HEAT', textCol: '#ffffff', numFill: '#d6243a', numStroke: '#ffffff', num: '6' };
-const LEBRON_CAVS = { base: '#6f263d', stripes: [[30, '#ffb81c'], [10, '#041e42']], trim: ['#ffb81c', '#041e42'],
-    text: 'CAVS', textCol: '#ffb81c', numFill: '#ffb81c', numStroke: '#041e42', num: '23' };
-const LEBRON_SIXERS = { base: '#006bb6', stripes: [[30, '#ed174c'], [10, '#ffffff']], trim: ['#ed174c', '#ffffff'],
-    text: 'SIXERS', textCol: '#ffffff', numFill: '#ffffff', numStroke: '#ed174c', num: '23' };
+// ג'יימס (id lebron) - גופיית קבב סטארס מספר 99, זקן מלא קצר וכתר זהב עם שיפודי קבב קטנים במקום יהלומים
 
 // שיפוד קבב קטן: מקל עץ עם נתחי בשר, בצל, עגבנייה ופלפל
 function skMiniKebab(c, x, y, len, rot) {
@@ -884,7 +880,7 @@ function skKebabCrown(c, t) {
 }
 
 function skLebronBack(c, sk, st) {
-    skJerseyBody(c, sk, st.t, sk.jersey || LEBRON_LAKERS);
+    skJerseyBody(c, sk, st.t, sk.jersey || KEBAB_STARS);
     skHead(c, sk);
     skJawShadow(c, sk);
     skEyes(c, sk, st);
@@ -1565,7 +1561,7 @@ function skPumpkinBack(c, sk, st) {
 }
 
 function skDeniBack(c, sk, st) {
-    const t = st.t, J = sk.jersey || DENI_PORTLAND;
+    const t = st.t, J = sk.jersey || KEBAB_STARS;
     skJerseyBody(c, sk, t, J);
     // ראש ופנים
     skHead(c, sk);

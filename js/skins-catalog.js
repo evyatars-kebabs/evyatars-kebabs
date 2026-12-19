@@ -149,7 +149,8 @@ const SV_SKINS = [
       aura: { color: '#ffd23d', alpha: 0.45, rings: true }, fx: { type: 'sparkles', count: 16, speed: 0.4 }, extra: skBambaBabyExtra },
     { id: 'deni', name: 'דני', rarity: 5, tone: '#e9c09a', hair: { style: 'short', color: '#2e1d12' }, brow: '#1e130b',
       beard: { color: '#24160c' }, lips: '#b8676a', blush: false, eyes: { iris: '#4a3020' },
-      aura: { color: '#e03a3e', alpha: 0.45, rings: true }, fx: { type: 'sparkles', count: 20, speed: 0.4 },
+      jersey: Object.assign({}, KEBAB_STARS, { num: '10' }),
+      aura: { color: '#ff7a1a', alpha: 0.45, rings: true }, fx: { type: 'sparkles', count: 20, speed: 0.4 },
       drawBack: skDeniBack, drawFront: skDeniFront },
 
     /* ============ 30 סקינים חדשים ============ */
@@ -282,9 +283,10 @@ const SV_SKINS = [
       lips: '#d8737e', eyes: { iris: '#4a2e1a' }, glasses: { type: 'bold', color: '#2a1810' }, look: 'f', lashes: true, earring: true,
       outfit: { base: '#c8102e', collar: 'v', inner: '#e6b48e' }, aura: { color: '#ff3a4a', alpha: 0.38 },
       fx: { type: 'sparkles', count: 14, speed: 0.4 }, extra: skShanyExtra },
-    { id: 'lebron', name: 'לברון', rarity: 6, tone: '#7a4a2e', hair: { style: 'buzz', color: '#16100c' }, brow: '#120c08',
+    { id: 'lebron', name: 'ג\'יימס', rarity: 6, tone: '#7a4a2e', hair: { style: 'buzz', color: '#16100c' }, brow: '#120c08',
       beard: { style: 'trim', mustache: true, color: '#16100c' }, lips: '#8e4f45', eyes: { iris: '#2a1a10' }, blush: false, look: 'm',
-      aura: { color: '#fdb927', alpha: 0.5, rings: true }, fx: { type: 'sparkles', count: 18, speed: 0.45 },
+      jersey: Object.assign({}, KEBAB_STARS, { num: '99' }),
+      aura: { color: '#f2a22a', alpha: 0.5, rings: true }, fx: { type: 'sparkles', count: 18, speed: 0.45 },
       drawBack: skLebronBack, drawFront: skLebronFront },
     { id: 'tupac', name: 'טופאק', rarity: 6, tone: '#f6f4ee', hair: { style: 'bald', color: '#f6f4ee' }, brow: '#36363a',
       lips: '#36363a', eyes: { iris: '#36363a' }, blush: false, look: 'm',
@@ -478,19 +480,11 @@ const CHEDDAR_VARIANTS = {
     const base = SV_SKINS.find(x => x.id === 'nir');
     SV_SKINS.push(Object.assign({}, base, { id: 'nir_champ', name: 'ניר האלוף', variantOf: 'nir', champion: true,
         aura: { color: '#ffd23d', alpha: 0.5, rings: true }, fx: { type: 'sparkles', count: 20, speed: 0.45 } }));
-    SKIN_GROUPS.nir = [{ id: 'nir', label: 'רגיל' }, { id: 'nir_champ', label: '👑 אלוף' }];
+    SV_SKINS.push(Object.assign({}, base, { id: 'nir_kebab', name: 'ניר - קבב סטארס', variantOf: 'nir',
+        jersey: Object.assign({}, KEBAB_STARS, { num: '7' }), aura: { color: '#ff7a1a', alpha: 0.4, rings: true } }));
+    SKIN_GROUPS.nir = [{ id: 'nir', label: 'רגיל' }, { id: 'nir_champ', label: '👑 אלוף' }, { id: 'nir_kebab', label: '🥙 קבב סטארס' }];
 })();
 
-// לברון בקבוצות נוספות - נפתחות באותו קוד
-(() => {
-    const base = SV_SKINS.find(x => x.id === 'lebron');
-    const teams = [['lebron_heat', 'לברון - מיאמי', LEBRON_HEAT, '#d6243a'], ['lebron_cavs', 'לברון - קליבלנד', LEBRON_CAVS, '#ffb81c'],
-                   ['lebron_sixers', 'לברון - פילדלפיה', LEBRON_SIXERS, '#2a8ae0']];
-    teams.forEach(([id, name, jersey, col]) => SV_SKINS.push(Object.assign({}, base, { id, name, variantOf: 'lebron', jersey,
-        aura: { color: col, alpha: 0.48, rings: true } })));
-    SKIN_GROUPS.lebron = [{ id: 'lebron', label: 'לייקרס' }, { id: 'lebron_heat', label: 'מיאמי' },
-                          { id: 'lebron_cavs', label: 'קליבלנד' }, { id: 'lebron_sixers', label: 'פילדלפיה' }];
-})();
 
 // טראמפ עם כובע / בלי כובע - נפתחים באותו קוד
 (() => {
@@ -514,8 +508,12 @@ const CHEDDAR_VARIANTS = {
     const base = SV_SKINS.find(x => x.id === 'deni');
     SV_SKINS.push(Object.assign({}, base, { id: 'deni_israel', name: 'דני - נבחרת ישראל', variantOf: 'deni', jersey: DENI_ISRAEL,
         aura: { color: '#3a7bff', alpha: 0.45, rings: true } }));
-    SKIN_GROUPS.deni = [{ id: 'deni', label: 'פורטלנד' }, { id: 'deni_israel', label: '🇮🇱 נבחרת' }];
+    SKIN_GROUPS.deni = [{ id: 'deni', label: '🥙 קבב סטארס' }, { id: 'deni_israel', label: '🇮🇱 נבחרת' }];
 })();
+
+// סקינים שהוסרו או אוחדו: מי שבחר אחד מהם עובר לסקין שמחליף אותו
+const SKIN_ALIASES = { lebron_heat: 'lebron', lebron_cavs: 'lebron', lebron_sixers: 'lebron' };
+function skinAlias(id) { return SKIN_ALIASES[id] || id; }
 
 Object.entries(CHEDDAR_VARIANTS).forEach(([id, ov]) => {
     const base = SV_SKINS.find(x => x.id === id);
