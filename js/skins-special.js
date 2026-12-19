@@ -692,9 +692,11 @@ const KEBAB_STARS = { base: '#b3202a', stripes: [[30, '#f2a22a'], [10, '#fff3c4'
     text: 'KEBAB STARS', textCol: '#fff3c4', numFill: '#f2c230', numStroke: '#5a1408', kebab: true };
 const DENI_ISRAEL = { base: '#f7f8fc', stripes: [[30, '#0038b8'], [10, '#7fa6ff']], trim: ['#0038b8', '#ffffff'],
     text: 'ISRAEL', textCol: '#0038b8', numFill: '#0038b8', numStroke: '#ffffff', star: true, num: '10' };
-// נבחרת ארה"ב - גופייה לבנה עם כיתוב כחול כהה, פסים אדומים וכוכב (בלי סמל של איגוד הכדורסל)
-const USA_JERSEY = { base: '#f7f8fc', stripes: [[30, '#bf0d3e'], [10, '#0a2240']], trim: ['#0a2240', '#bf0d3e'],
-    text: 'USA', textCol: '#0a2240', numFill: '#0a2240', numStroke: '#bf0d3e', usaStar: true, num: '99' };
+// נבחרת ארה"ב - גופייה כחולה כהה עם שוליים לבנים עבים, כיתוב ומספר בורדו עם מסגרת לבנה
+// ופאנל צד אדום שמתפזר לנקודות (בלי לוגו של יצרן או של איגוד הכדורסל)
+const USA_JERSEY = { base: '#1c2340', stripes: [], trim: ['#ffffff', '#eef0f6'], trimW: [13, 11, 7],
+    text: 'USA', textSize: 44, textCol: '#a8213a', textStroke: '#ffffff', numFill: '#a8213a', numStroke: '#ffffff',
+    sidePanel: '#c8102e', num: '99' };
 
 // מגן דוד קטן (שני משולשים חופפים)
 function skStarOfDavid(c, x, y, r, col, lw) {
@@ -743,9 +745,22 @@ function skJerseyBody(c, sk, t, J) {
         c.strokeStyle = col; c.lineWidth = w;
         c.beginPath(); c.moveTo(-130, 250); c.quadraticCurveTo(-70, 300, -40, 360); c.stroke();
     }
+    if (J.sidePanel) {                                                  // פאנל צד שמתפזר לנקודות כלפי מעלה
+        const pg = c.createLinearGradient(0, 360, 0, 200);
+        pg.addColorStop(0, J.sidePanel); pg.addColorStop(0.55, skA(J.sidePanel, 0.75)); pg.addColorStop(1, skA(J.sidePanel, 0));
+        c.fillStyle = pg; c.fillRect(72, 200, 30, 160);
+        c.fillStyle = skA(J.sidePanel, 0.8);
+        for (let i = 0; i < 26; i++) {
+            const x = 56 + ((i * 37) % 44), y = 150 + ((i * 53) % 110), r = 1.2 + (i % 3) * 0.8;
+            c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+        }
+        c.strokeStyle = '#ffffff'; c.lineWidth = 5;                     // פס לבן דק לאורך הצד
+        c.beginPath(); c.moveTo(70, 176); c.lineTo(72, 360); c.stroke();
+    }
     c.restore();
     // שוליים אדומים-לבנים בצוואר ובבתי השרוול
-    for (const [w, col] of [[11, SK_OUT], [9, J.trim[0]], [5, J.trim[1]]]) {
+    const tw3 = J.trimW || [11, 9, 5];
+    for (const [w, col] of [[tw3[0], SK_OUT], [tw3[1], J.trim[0]], [tw3[2], J.trim[1]]]) {
         c.strokeStyle = col; c.lineWidth = w;
         c.beginPath(); c.moveTo(-30, 20); c.lineTo(-30, 62); c.quadraticCurveTo(0, 150, 30, 62); c.lineTo(30, 20); c.stroke();
         c.beginPath(); c.moveTo(76, 20); c.lineTo(70, 76); c.bezierCurveTo(74, 126, 82, 160, 100, 176); c.stroke();
@@ -759,11 +774,13 @@ function skJerseyBody(c, sk, t, J) {
     // כיתוב ומספר
     c.save();
     c.textAlign = 'center'; c.textBaseline = 'middle';
-    c.font = 'bold 30px "Arial Black", Arial, sans-serif';
+    c.font = 'bold ' + (J.textSize || 30) + 'px "Arial Black", Arial, sans-serif';
     c.fillStyle = J.textCol;
     const tw = c.measureText(J.text).width, maxW = 168;            // כיתוב ארוך מתכווץ לרוחב הגופייה
-    if (tw > maxW) { c.save(); c.translate(0, 178); c.scale(maxW / tw, maxW / tw); c.fillText(J.text, 0, 0); c.restore(); }
-    else c.fillText(J.text, 0, 178);
+    const ts = tw > maxW ? maxW / tw : 1;
+    c.save(); c.translate(0, 178); c.scale(ts, ts);
+    if (J.textStroke) { c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = J.textStroke; c.strokeText(J.text, 0, 0); }
+    c.fillText(J.text, 0, 0); c.restore();
     c.font = 'bold 74px "Arial Black", Arial, sans-serif';
     c.lineWidth = 7; c.strokeStyle = J.numStroke; c.lineJoin = 'round';
     const num = J.num === undefined ? '8' : J.num;              // '' = גופייה בלי מספר
@@ -772,7 +789,6 @@ function skJerseyBody(c, sk, t, J) {
     c.restore();
     if (J.star) skStarOfDavid(c, 54, 128, 13, J.textCol, 3.5);
     if (J.kebab) skMiniKebab(c, 54, 128, 34, 0.5);
-    if (J.usaStar) skStar(c, 54, 128, 13, '#bf0d3e', 0);
 }
 
 // ניר - שיער חום פרוע עם פוני על המצח, בגופיית נבחרת ישראל מספר 7
