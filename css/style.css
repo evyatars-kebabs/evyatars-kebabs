@@ -1654,3 +1654,15 @@ body.swipe-l .screen.active { animation: swipeInL .28s cubic-bezier(.2, .9, .3, 
 .online-list-row.me { border: 1px solid rgba(255, 210, 74, 0.5); }
 .online-list-row i { flex: none; width: 9px; height: 9px; border-radius: 50%; background: #3ad65a; box-shadow: 0 0 6px rgba(58, 214, 90, 0.8); }
 .online-list-note { color: #b9a38e; text-align: center; padding: 10px; }
+
+/* מחיקת חשבון: מסך "בטוחים?" עם ספירה לאחור (js/core.js) */
+.acc-del-confirm { position: fixed; inset: 0; z-index: 10050; display: flex; align-items: center; justify-content: center; padding: 16px;
+    background: rgba(10, 2, 2, 0.78); animation: accDelFade .2s ease-out; }
+.acc-del-confirm-card { width: min(340px, 100%); padding: 20px 18px 16px; border-radius: 20px; text-align: center; color: #fff;
+    background: #24120a; border: 2px solid #ff5a4d; box-shadow: 0 0 30px rgba(255, 90, 77, 0.35); }
+.acc-del-confirm-icon { font-size: 2.4rem; line-height: 1; margin-bottom: 8px; }
+.acc-del-confirm-card h3 { margin: 0 0 6px; color: #ff8a7e; font-size: 1.15rem; }
+.acc-del-confirm-user { color: var(--accent-gold); font-weight: 700; margin-bottom: 8px; }
+.acc-del-confirm-card p { margin: 0 0 16px; font-size: 0.85rem; line-height: 1.45; color: #f0dcc8; }
+.acc-del-confirm-card .btn.danger:disabled { filter: grayscale(0.6) brightness(0.7); cursor: not-allowed; }
+@keyframes accDelFade { from { opacity: 0; } to { opacity: 1; } }
